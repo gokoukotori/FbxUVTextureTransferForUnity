@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace GokouKotori.FBXUVTextureTransfer
 {
@@ -70,7 +71,7 @@ namespace GokouKotori.FBXUVTextureTransfer
             var live = cache.Get(region.mesh, region.subMeshIndex, region.uvChannel).GetTriangles();
             var indices = region.mesh.GetTriangles(region.subMeshIndex);
             var vertices = region.mesh.vertices;
-            var matrix = root.transform.worldToLocalMatrix * renderer.transform.localToWorldMatrix;
+            var matrix = root.transform.worldToLocalMatrix * MeshToWorld(renderer, region.mesh);
             var points = new List<Vector3>();
             var uvs = new List<Vector2>();
             var tris = new List<int>();
@@ -92,6 +93,44 @@ namespace GokouKotori.FBXUVTextureTransfer
             var result = new FBXUVEyeGeometry { Positions = points.ToArray(), Uvs = uvs.ToArray(), Triangles = tris.ToArray() };
             result.Loops = Boundary(result.Positions);
             return result;
+        }
+
+        // Skinning places a mesh by its bones and bind poses and ignores the renderer's own transform,
+        // which can be stale (RearAlice.prefab keeps -90 degrees X on Body). The shallowest bone's bind
+        // pose gives the rest placement without following a posed eye or head bone. When the renderer
+        // transform agrees with it, the transform is kept so consistent avatars stay bit-identical.
+        private static Matrix4x4 MeshToWorld(Renderer renderer, Mesh mesh)
+        {
+            var placed = renderer.transform.localToWorldMatrix;
+            if (!(renderer is SkinnedMeshRenderer skinned) || !mesh.HasVertexAttribute(VertexAttribute.BlendIndices)) return placed;
+            var bones = skinned.bones;
+            if (bones.Length == 0) return placed;
+            var bindposes = mesh.bindposes;
+            if (bones.Length != bindposes.Length) return placed;
+            var best = -1; var bestDepth = int.MaxValue;
+            for (var i = 0; i < bones.Length; i++)
+            {
+                if (bones[i] == null) continue;
+                var depth = 0;
+                for (var parent = bones[i].parent; parent != null; parent = parent.parent) depth++;
+                if (depth < bestDepth) { best = i; bestDepth = depth; }
+            }
+            if (best < 0) return placed;
+            var bound = bones[best].localToWorldMatrix * bindposes[best];
+            return Agrees(placed, bound, mesh.bounds) ? placed : bound;
+        }
+
+        // Float noise between the two placements is about 1e-7 of the mesh size; a stale transform is far larger.
+        private static bool Agrees(Matrix4x4 placed, Matrix4x4 bound, Bounds bounds)
+        {
+            var tolerance = 1e-5f * Vector3.Distance(placed.MultiplyPoint3x4(bounds.min), placed.MultiplyPoint3x4(bounds.max));
+            for (var corner = 0; corner < 8; corner++)
+            {
+                var p = new Vector3((corner & 1) == 0 ? bounds.min.x : bounds.max.x,
+                    (corner & 2) == 0 ? bounds.min.y : bounds.max.y, (corner & 4) == 0 ? bounds.min.z : bounds.max.z);
+                if (Vector3.Distance(placed.MultiplyPoint3x4(p), bound.MultiplyPoint3x4(p)) > tolerance) return false;
+            }
+            return true;
         }
 
         internal FBXUVEyeGeometry[] Split()
@@ -207,13 +246,13 @@ namespace GokouKotori.FBXUVTextureTransfer
                 (Vector3.Dot(p, Up) - Center.y) / Half.y, Vector3.Dot(p, Normal));
         }
 
-        internal static FBXUVEyeFrame Create(FBXUVEyeGeometry geometry)
+        internal static FBXUVEyeFrame Create(FBXUVEyeGeometry geometry, string label = "目")
         {
             var loop = geometry.Loops[0];
             var frame = new FBXUVEyeFrame { Origin = loop.Aggregate(Vector3.zero, (v, p) => v + p) / loop.Length };
             frame.Normal = FitNormal(loop, frame.Origin);
             if (frame.Normal.z < 0) frame.Normal = -frame.Normal;
-            if (frame.Normal.z < .1f) throw new ArgumentException("目の正面を特定できません。Model / Prefab の +Z が顔の正面になる配置が必要です。");
+            if (frame.Normal.z < .1f) throw new ArgumentException(label + "の正面を特定できません。Model / Prefab の +Z が顔の正面になる配置が必要です。");
             frame.Right = Vector3.Cross(Vector3.up, frame.Normal).normalized;
             frame.Up = Vector3.Cross(frame.Normal, frame.Right);
             var projected = loop.Select(p => new Vector2(Vector3.Dot(p - frame.Origin, frame.Right), Vector3.Dot(p - frame.Origin, frame.Up))).ToArray();
@@ -353,7 +392,7 @@ namespace GokouKotori.FBXUVTextureTransfer
             if (anchor == iris) return pupil;
             // A single selected pupil can also serve both eyes when only the iris shares UVs.
             // Measure it against its own iris, then retain its aspect and relative area on the other side.
-            var from = FBXUVEyeFrame.Create(anchor); var to = FBXUVEyeFrame.Create(iris);
+            var from = FBXUVEyeFrame.Create(anchor, "虹彩"); var to = FBXUVEyeFrame.Create(iris, "虹彩");
             var origin = Center(pupil);
             var center = from.MapTo(to, (Vector2)from.Project(origin));
             var scale = Mathf.Sqrt(to.Area / from.Area);
@@ -396,7 +435,7 @@ namespace GokouKotori.FBXUVTextureTransfer
             var map = new FBXUVEyeMapping { Iris = iris, Pupil = pupil, Target = target, PartIndex = partIndex, PartCount = partCount };
             if (map.Target.Loops.Count != 1 || (separatePupil && map.Pupil.Loops.Count != 1))
                 throw new ArgumentException("瞳孔と転送先には穴のないUV島を指定してください。");
-            map.SourceFrame = FBXUVEyeFrame.Create(map.Iris); map.TargetFrame = FBXUVEyeFrame.Create(map.Target);
+            map.SourceFrame = FBXUVEyeFrame.Create(map.Iris, "虹彩"); map.TargetFrame = FBXUVEyeFrame.Create(map.Target, "転送先");
             ValidateProjection(map.Iris, map.SourceFrame, "虹彩");
             if (separatePupil) ValidateProjection(map.Pupil, map.SourceFrame, "瞳孔");
             ValidateProjection(map.Target, map.TargetFrame, "転送先");

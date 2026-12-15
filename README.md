@@ -40,10 +40,12 @@
 ## 動作環境
 
 - Windows / Direct3D 11
-- Unity `2022.3.22f1` 以上
-- VRCSDK Avatars `3.10.4` 以上
+- Unity `2022.3.22f1` 以上（Unity 6 は β 対応）
+- VRCSDK Avatars `3.10.4` 以上（Unity 6 では `3.11.0-beta.1` 以上）
 - TexTransTool `1.1.0-beta.9` 以上
 - NDMF `1.14.4` 以上
+
+> Unity 6 への対応は、VRChat SDK の Unity 6 対応と同じく β 版です。Unity `6000.0.67f1`・VRCSDK Avatars `3.11.0-beta.1`・NDMF `1.15.1`・TexTransTool `1.1.0-beta.9` の組み合わせで確認しています。
 
 > TexTransTool の backend は **Unity** に設定してください。WGPU backend では転送処理が呼ばれず、空のレイヤーになります。
 
