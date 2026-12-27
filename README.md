@@ -4,7 +4,7 @@
 
 元のテクスチャ画像は書き換えません。TexTransTool のレイヤーとして重ねるだけなので、いつでも外したりやり直したりできます（非破壊）。
 
-パッケージは[VPM](https://home.gokoukotori.com/)の`FBX UV Texture Transfer`から導入することができます。
+パッケージは[VPM](https://vpm.gokoukotori.com/)の`FBX UV Texture Transfer`から導入することができます。
 
 ## できること
 
