@@ -23,7 +23,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
             FBXUVLayerInspectorGUI.DrawCanvasTarget(Layer);
             if (serializedObject.ApplyModifiedProperties()) InvalidateResults();
             var layer = Layer;
-            EditorGUILayout.HelpBox("転送先の目のUVへアイテクスチャを転送します。" + FBXUVEditorNames.EyeTransferEditor + "で目ごとに「従来型／トポロジー型」と「別パーツあり／画像一体型」を選び、UV島を設定してください。", MessageType.Info);
+            EditorGUILayout.HelpBox("目の形に合わせて瞳のテクスチャを転送します。" + FBXUVEditorNames.EyeTransferEditor + "で目ごとにUV領域を選び、補正方式（従来型／トポロジー型）と瞳孔の構成を設定してください。", MessageType.Info);
             EditorGUILayout.LabelField("登録した目", (layer.eyes?.Count ?? 0).ToString());
             if (GUILayout.Button(FBXUVEditorNames.OpenButton(FBXUVEditorNames.EyeTransferEditor))) FBXUVEyeTextureTransferWindow.Open(layer);
             DrawValidation();

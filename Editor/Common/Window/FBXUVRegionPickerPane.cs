@@ -31,10 +31,10 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
     internal sealed class FBXUVRegionPickerPane
     {
         private const string MeshSelectionLabel = "メッシュ / サブメッシュ";
-        private const string NoIslandAtPositionMessage = "この位置にUV島はありません。";
+        private const string NoIslandAtPositionMessage = "この位置には選べるUV領域がありません。";
         private const string NotInCandidatesMessage = "現在のModel / Prefab候補からメッシュを選択してください。";
-        private const string PendingMessage = "未確定：島をクリックまたは選択して保存してください";
-        private const string HashMismatchMessage = "メッシュの内容が保存時と異なります。UV島を選び直してください。";
+        private const string PendingMessage = "プレビューをクリックするか、「UV領域」の一覧から選ぶと保存されます。";
+        private const string HashMismatchMessage = "メッシュの内容が保存時と異なります。UV領域を選び直してください。";
         private static readonly Color backgroundColor = new Color(.12f, .12f, .12f);
 
         private readonly string title;
@@ -223,7 +223,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
             var highlighted = HighlightedIslandId;
             var current = highlighted < 0 ? 0 : islands.FindIndex(island => island.id == highlighted) + 1;
             EditorGUI.BeginChangeCheck();
-            var next = EditorGUILayout.Popup("UV島", current, IslandLabels());
+            var next = EditorGUILayout.Popup("UV領域", current, IslandLabels());
             if (!EditorGUI.EndChangeCheck() || next <= 0) return null;
 
             return PickIsland(islands[next - 1].id);
@@ -239,7 +239,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
             for (var index = 0; index < islands.Count; index++)
             {
                 var island = islands[index];
-                islandLabels[index + 1] = $"島 {island.id}（{island.triangles.Count}三角形）";
+                islandLabels[index + 1] = $"領域 {island.id}（三角形 {island.triangles.Count}枚）";
             }
 
             return islandLabels;
@@ -319,7 +319,12 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
         private void DrawStatus(FBXUVPaneContext context, bool replacementShown)
         {
             EditorGUILayout.LabelField(StatusText(context.Candidates), EditorStyles.wordWrappedLabel);
-            if (HasPendingSelection) EditorGUILayout.HelpBox(PendingMessage, MessageType.Info);
+            if (HasPendingSelection)
+            {
+                EditorGUILayout.HelpBox(context.IslandSelectionEnabled
+                    ? PendingMessage
+                    : "変更は未保存です。UV領域を選ぶタブに戻り、画像で転送したい部分をクリックしてください。", MessageType.Info);
+            }
             if (HasHashMismatch) EditorGUILayout.HelpBox(HashMismatchMessage, MessageType.Warning);
             if (!string.IsNullOrEmpty(Error))
             {
@@ -341,7 +346,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
         {
             if (!Saved.HasMesh || Saved.IslandId < 0) return "未選択";
 
-            return $"保存済み：{SavedLabel(candidates)} / サブメッシュ {Saved.SubMeshIndex} / UV {Saved.UvChannel} / 島 {Saved.IslandId}";
+            return $"保存済み：{SavedLabel(candidates)} / サブメッシュ {Saved.SubMeshIndex} / UV {Saved.UvChannel} / 領域 {Saved.IslandId}";
         }
 
         private string SavedLabel(FBXUVMeshCandidateCache.Snapshot candidates)

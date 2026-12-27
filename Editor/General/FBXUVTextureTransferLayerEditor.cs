@@ -45,7 +45,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
                 EditorGUILayout.Space(4f);
                 // Regions are edited in the texture transfer editor only, like the eyes and landmarks of the other layers.
                 var bindings = FBXUVRegionBindingSerializedPropertyUtility.FindBindings(serializedObject);
-                EditorGUILayout.LabelField("登録したRegion", (bindings?.arraySize ?? 0).ToString());
+                EditorGUILayout.LabelField("登録した組み合わせ", (bindings?.arraySize ?? 0).ToString());
 
                 if (GUILayout.Button(FBXUVEditorNames.OpenButton(FBXUVEditorNames.TextureTransferEditor)))
                 {

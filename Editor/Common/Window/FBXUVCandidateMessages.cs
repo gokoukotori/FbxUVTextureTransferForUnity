@@ -4,7 +4,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
 {
     internal static class FBXUVCandidateMessages
     {
-        internal const string NoIslands = "このUVチャンネルに選択できるUV島がありません。";
+        internal const string NoIslands = "このUVチャンネルに選択できるUV領域がありません。";
 
         internal static string Source(GameObject sourceRoot, int optionCount, bool hasCurrentMesh)
         {

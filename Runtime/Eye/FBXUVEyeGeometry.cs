@@ -9,7 +9,7 @@ namespace GokouKotori.FBXUVTextureTransfer
     public enum FBXUVEyeTransferMethod
     {
         [InspectorName("従来型")] Conventional = 0,
-        [InspectorName("トポロジー型")] Topology = 1
+        [InspectorName(FBXUVEyeTopology.MethodLabel)] Topology = 1
     }
 
     public enum FBXUVEyePupilMode
@@ -53,12 +53,12 @@ namespace GokouKotori.FBXUVTextureTransfer
         internal static Renderer ResolveRenderer(GameObject root, FBXUVEyeRegion selection)
         {
             if (root == null || selection?.region?.mesh == null || selection.rendererPath == null)
-                throw new ArgumentException("Model / Prefab とUV島を選択してください。");
+                throw new ArgumentException("Model / Prefab とUV領域を選択してください。");
             var matches = FBXUVRendererMeshUtility.Collect(root).Where(item =>
                 FBXUVRendererMeshUtility.RelativePath(root.transform, item.Renderer.transform) == selection.rendererPath && item.Mesh == selection.region.mesh)
                 .Select(item => item.Renderer).ToArray();
             if (matches.Length != 1)
-                throw new ArgumentException("選択したRendererを一意に取得できません。UV島を選び直してください。");
+                throw new ArgumentException("選んだメッシュを描画するRendererを特定できません。UV領域を選び直してください。");
             return matches[0];
         }
 
@@ -67,7 +67,7 @@ namespace GokouKotori.FBXUVTextureTransfer
             var renderer = ResolveRenderer(root, selection);
             var region = selection.region;
             if (!FBXUVMeshUtility.IsMeshHashCurrent(region, cache) || region.triangles == null || region.triangles.Count == 0)
-                throw new ArgumentException("メッシュまたはUVが変更されています。UV島を選び直してください。");
+                throw new ArgumentException("メッシュまたはUVが変更されています。UV領域を選び直してください。");
             var live = cache.Get(region.mesh, region.subMeshIndex, region.uvChannel).GetTriangles();
             var indices = region.mesh.GetTriangles(region.subMeshIndex);
             var vertices = region.mesh.vertices;
@@ -79,12 +79,12 @@ namespace GokouKotori.FBXUVTextureTransfer
             foreach (var triangle in region.triangles)
             {
                 if (triangle == null || triangle.index < 0 || triangle.index >= live.Count || !seen.Add(triangle.index))
-                    throw new ArgumentException("UV島の三角形が無効です。");
+                    throw new ArgumentException("UV領域の三角形が無効です。");
                 for (var k = 0; k < 3; k++)
                 {
                     var uv = triangle.GetPoint(k);
                     if (!FBXUVMakeupWarp.IsUnitUv(uv) || (uv - live[triangle.index].GetPoint(k)).sqrMagnitude > 1e-12f)
-                        throw new ArgumentException("保存されたUVがメッシュと一致しません。UV島を選び直してください。");
+                        throw new ArgumentException("保存されたUVがメッシュと一致しません。UV領域を選び直してください。");
                     var p = matrix.MultiplyPoint3x4(vertices[indices[triangle.index * 3 + k]]);
                     if (!FBXUVMath.Finite(p.x) || !FBXUVMath.Finite(p.y) || !FBXUVMath.Finite(p.z)) throw new ArgumentException("メッシュの座標が不正です。");
                     tris.Add(points.Count); points.Add(p); uvs.Add(uv);
@@ -174,7 +174,7 @@ namespace GokouKotori.FBXUVTextureTransfer
                 for (var k = 0; k < 3; k++)
                 {
                     var a = ids[i + k]; var b = ids[i + (k + 1) % 3];
-                    if (a == b) throw new ArgumentException("選択領域に退化した三角形があります。");
+                    if (a == b) throw new ArgumentException("選んだUV領域に、頂点が重なってつぶれた三角形があります。");
                     var key = a < b ? (a, b) : (b, a);
                     edges.TryGetValue(key, out var count); edges[key] = count + 1;
                 }
@@ -258,7 +258,7 @@ namespace GokouKotori.FBXUVTextureTransfer
             var projected = loop.Select(p => new Vector2(Vector3.Dot(p - frame.Origin, frame.Right), Vector3.Dot(p - frame.Origin, frame.Up))).ToArray();
             var min = projected.Aggregate(Vector2.Min); var max = projected.Aggregate(Vector2.Max);
             frame.Center = (min + max) * .5f; frame.Half = (max - min) * .5f;
-            if (frame.Half.x < 1e-6f || frame.Half.y < 1e-6f) throw new ArgumentException("目の輪郭が小さすぎるか退化しています。");
+            if (frame.Half.x < 1e-6f || frame.Half.y < 1e-6f) throw new ArgumentException("目の輪郭の幅または高さが小さすぎます。");
             frame.Contour = projected.Select(p => new Vector2((p.x - frame.Center.x) / frame.Half.x, (p.y - frame.Center.y) / frame.Half.y)).ToArray();
             var signedArea = 0f;
             for (var i = 0; i < frame.Contour.Length; i++) signedArea += Cross(frame.Contour[i], frame.Contour[(i + 1) % frame.Contour.Length]);
@@ -270,7 +270,7 @@ namespace GokouKotori.FBXUVTextureTransfer
             {
                 var a = frame.Contour[i]; var b = frame.Contour[(i + 1) % frame.Contour.Length];
                 var cross = Cross(a, b);
-                if (cross <= 1e-8f) throw new ArgumentException("目の輪郭を中心から一方向に対応付けできません。別のUV島を選択してください。");
+                if (cross <= 1e-8f) throw new ArgumentException("中心から見て目の輪郭が同じ方向に複数あります。別のUV領域を選択してください。");
                 totalAngle += Mathf.Atan2(cross, Vector2.Dot(a, b));
             }
             if (Mathf.Abs(totalAngle - 2 * Mathf.PI) > .001f) throw new ArgumentException("目の輪郭が自己交差しています。");
@@ -366,7 +366,7 @@ namespace GokouKotori.FBXUVTextureTransfer
             if (separatePupil && binding.iris.rendererPath == binding.pupil.rendererPath && binding.iris.region.mesh == binding.pupil.region.mesh
                 && binding.iris.region.subMeshIndex == binding.pupil.region.subMeshIndex
                 && binding.iris.region.triangles.Select(t => t.index).Intersect(binding.pupil.region.triangles.Select(t => t.index)).Any())
-                throw new ArgumentException("虹彩と瞳孔には別の面を選択してください。同じUV島は使用できません。");
+                throw new ArgumentException("虹彩と瞳孔には別の面を選択してください。同じUV領域は使用できません。");
             var sourceCenters = NormalizedCenters(irises);
             var targetCenters = NormalizedCenters(targets);
             var maps = new FBXUVEyeMapping[targets.Length];
@@ -434,7 +434,7 @@ namespace GokouKotori.FBXUVTextureTransfer
             var separatePupil = binding.pupilMode == FBXUVEyePupilMode.Separate;
             var map = new FBXUVEyeMapping { Iris = iris, Pupil = pupil, Target = target, PartIndex = partIndex, PartCount = partCount };
             if (map.Target.Loops.Count != 1 || (separatePupil && map.Pupil.Loops.Count != 1))
-                throw new ArgumentException("瞳孔と転送先には穴のないUV島を指定してください。");
+                throw new ArgumentException("瞳孔と転送先には穴のないUV領域を指定してください。");
             map.SourceFrame = FBXUVEyeFrame.Create(map.Iris, "虹彩"); map.TargetFrame = FBXUVEyeFrame.Create(map.Target, "転送先");
             ValidateProjection(map.Iris, map.SourceFrame, "虹彩");
             if (separatePupil) ValidateProjection(map.Pupil, map.SourceFrame, "瞳孔");
@@ -450,7 +450,7 @@ namespace GokouKotori.FBXUVTextureTransfer
             var min = projected.Aggregate(Vector2.Min); var max = projected.Aggregate(Vector2.Max);
             map.SourcePupilCenter = (min + max) * .5f;
             if (map.SourcePupilCenter.magnitude > map.SourceFrame.Radius(map.SourcePupilCenter))
-                throw new ArgumentException("瞳孔の中心が虹彩の外側にあります。同じ目のUV島を選択してください。");
+                throw new ArgumentException("瞳孔の中心が虹彩の外側にあります。同じ目のUV領域を選択してください。");
             map.MeasuredCenter = map.SourcePupilCenter * .5f + Vector2.one * .5f;
             map.MeasuredSize = (max - min) * .5f;
             map.MeasuredAspect = (max.x - min.x) * map.SourceFrame.Half.x / ((max.y - min.y) * map.SourceFrame.Half.y);
@@ -477,7 +477,7 @@ namespace GokouKotori.FBXUVTextureTransfer
             {
                 var a = frame.Project(geometry.Positions[i]); var b = frame.Project(geometry.Positions[i + 1]); var c = frame.Project(geometry.Positions[i + 2]);
                 if (Mathf.Abs(FBXUVEyeFrame.Cross((Vector2)(b - a), (Vector2)(c - a))) < 1e-10f)
-                    throw new ArgumentException(label + "の正面投影に退化した三角形があります。");
+                    throw new ArgumentException(label + "を正面から見ると、つぶれて面積がほとんどない三角形があります。");
             }
         }
     }

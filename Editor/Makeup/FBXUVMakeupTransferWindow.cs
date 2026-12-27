@@ -30,8 +30,8 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
         private readonly MakeupBoundaryState targetBoundary = new MakeupBoundaryState();
 
         // Created lazily: the base analysis cache is not initialized yet while derived fields are.
-        internal FBXUVRegionPickerPane SourcePane => sourcePane ??= new FBXUVRegionPickerPane("転送元：元の顔", AnalysisCache);
-        internal FBXUVRegionPickerPane TargetPane => targetPane ??= new FBXUVRegionPickerPane("転送先：転送先の顔", AnalysisCache);
+        internal FBXUVRegionPickerPane SourcePane => sourcePane ??= new FBXUVRegionPickerPane("転送元の顔", AnalysisCache);
+        internal FBXUVRegionPickerPane TargetPane => targetPane ??= new FBXUVRegionPickerPane("転送先の顔", AnalysisCache);
 
         protected override string WindowTitle => FBXUVEditorNames.MakeupTransferEditor;
 
@@ -77,7 +77,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
                     var lines = loop.Select(p => FBXUVPreviewViewport.ToGui(image, p)).Concat(new[] { FBXUVPreviewViewport.ToGui(image, loop[0]) }).ToArray();
                     Handles.DrawAAPolyLine(2, lines);
                     var center = FBXUVPreviewViewport.ToGui(image, FBXUVMakeupLandmarkUtility.LoopBounds(loop).Center);
-                    GUI.Label(new Rect(center.x + 3, center.y + 3, 70, 20), "境界 " + (index + 1), EditorStyles.whiteMiniLabel);
+                    GUI.Label(new Rect(center.x + 3, center.y + 3, 70, 20), "輪郭 " + (index + 1), EditorStyles.whiteMiniLabel);
                 }
             }
 
@@ -85,15 +85,15 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
             {
                 if (boundaries == null)
                 {
-                    EditorGUILayout.HelpBox(boundaryError ?? "顔のUV島を選択してください。", MessageType.Info);
+                    EditorGUILayout.HelpBox(boundaryError ?? "顔のUV領域を選択してください。", MessageType.Info);
                     return;
                 }
-                var labels = new[] { "<境界を選択>" }.Concat(boundaries.ClosedLoops.Select((loop, i) =>
-                    "境界 " + (i + 1) + " (" + loop.Count + "頂点)")).ToArray();
+                var labels = new[] { "<輪郭を選択>" }.Concat(boundaries.ClosedLoops.Select((loop, i) =>
+                    "輪郭 " + (i + 1) + " (" + loop.Count + "頂点)")).ToArray();
                 boundarySelection.mouth = EditorGUILayout.Popup("口（緑）", boundarySelection.mouth + 1, labels) - 1;
-                boundarySelection.eyeLeftUv = EditorGUILayout.Popup("UV左眼（水色）", boundarySelection.eyeLeftUv + 1, labels) - 1;
-                boundarySelection.eyeRightUv = EditorGUILayout.Popup("UV右眼（黄）", boundarySelection.eyeRightUv + 1, labels) - 1;
-                EditorGUILayout.LabelField(boundaries.Diagnostics, EditorStyles.miniLabel);
+                boundarySelection.eyeLeftUv = EditorGUILayout.Popup("画像左の目（水色）", boundarySelection.eyeLeftUv + 1, labels) - 1;
+                boundarySelection.eyeRightUv = EditorGUILayout.Popup("画像右の目（黄）", boundarySelection.eyeRightUv + 1, labels) - 1;
+                EditorGUILayout.LabelField(boundaries.Diagnostics, EditorStyles.wordWrappedMiniLabel);
                 if (!string.IsNullOrEmpty(boundaryError)) EditorGUILayout.HelpBox(boundaryError, MessageType.Info);
             }
         }
@@ -128,7 +128,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
             }
             selectedPoint = index;
             selectIsland = false;
-            message = FBXUVMessage.Info("鼻先の候補を追加しました。両方の画像で位置を確認し、必要なら移動してください。鼻先の追加は眼・口・頬にも影響するため、アバター表示も確認してください。");
+            message = FBXUVMessage.Info("鼻先の候補を追加しました。両方の画像で位置を確認し、必要なら移動してください。鼻先の追加は目・口・頬にも影響するため、アバター表示も確認してください。");
             Repaint();
             return true;
         }
@@ -202,7 +202,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
             bool nextSelectIsland;
             using (new EditorGUI.DisabledScope(Dragging))
             {
-                nextSelectIsland = GUILayout.Toolbar(selectIsland ? 0 : 1, new[] { "1. 顔のUV島を選択", "2. 対応点を編集" }) == 0;
+                nextSelectIsland = GUILayout.Toolbar(selectIsland ? 0 : 1, new[] { "1. 顔のUV領域を選択", "2. 対応点を編集" }) == 0;
             }
             if (nextSelectIsland != selectIsland)
             {
@@ -211,8 +211,8 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
                 GUIUtility.ExitGUI();
             }
             EditorGUILayout.HelpBox(selectIsland
-                ? "左右のメッシュ・サブメッシュ・UVを選び、顔の肌のUV島をクリックしてください。対応点がまだない場合は、左右とも選ぶと目・口の境界から自動で初期配置します。"
-                : "境界番号から口・左右の眼を指定できます。対応点の編集では一覧から点を選び、左右の画像でクリック・ドラッグします。", MessageType.None);
+                ? "転送元と転送先の画像で、顔の肌の部分をクリックしてください。対応点がまだない場合は、目と口の輪郭を検出できると自動で点を配置します。"
+                : "左右はそれぞれの画像上の向きです。一覧で対応点を選び、転送元と転送先で同じ部位に重なるようにドラッグしてください。目や口の輪郭は画像の番号で選べます。", MessageType.None);
             var size = PreviewSize(position.width, 2);
             using (new EditorGUILayout.HorizontalScope())
             {
@@ -225,16 +225,16 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
                 using (new EditorGUILayout.HorizontalScope())
                 {
                     // The suggestion already fills the selectors whenever a face island is analysed; this only undoes manual picks.
-                    if (GUILayout.Button("境界の選択を提案に戻す"))
+                    if (GUILayout.Button("輪郭を自動で選び直す"))
                     {
                         var sourceFound = sourceBoundary.Suggest();
                         var targetFound = targetBoundary.Suggest();
                         selectIsland = false;
                         message = sourceFound && targetFound
-                            ? FBXUVMessage.Info("口・左右の眼の境界を提案に戻しました。保存済みの対応点は変更していません。対応点に反映するには、選んだ境界で初期配置してください。")
-                            : FBXUVMessage.Warning("一意に提案できない側は境界を個別に選択してください。必要な閉境界がない場合は手動の目印を使ってください。");
+                            ? FBXUVMessage.Info("目と口の輪郭を選び直しました。保存済みの対応点はそのままです。点も置き直すには「輪郭から28点を配置」を押してください。")
+                            : FBXUVMessage.Warning("自動で選べなかった画像では、目と口の輪郭を番号で選んでください。輪郭がない場合は「28点を仮配置」を使ってください。");
                     }
-                    if (GUILayout.Button("選んだ境界で初期配置（既存点を置換）"))
+                    if (GUILayout.Button("輪郭から28点を配置（既存の点を上書き）"))
                     {
                         if (FBXUVMakeupLandmarkUtility.TryGenerateFromLoops(sourceBoundary.boundaries, sourceBoundary.boundarySelection,
                             targetBoundary.boundaries, targetBoundary.boundarySelection, out var generated, out var error))
@@ -242,18 +242,18 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
                             RecordChange("メイク対応点を初期配置", () => Layer.landmarks = generated);
                             selectedPoint = 0;
                             selectIsland = false;
-                            message = FBXUVMessage.Info("28点を初期配置しました。目・口の対応とメイクの位置を確認し、必要に応じて修正してください。");
+                            message = FBXUVMessage.Info("目と口の輪郭と画像の四隅に、計28点を配置しました。両方の画像で対応点の位置を確認してください。");
                         }
                         else message = FBXUVMessage.Warning(error);
                     }
                 }
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    if (GUILayout.Button("手動の目印28点を仮配置（既存点を置換）"))
+                    if (GUILayout.Button("28点を仮配置（既存の点を上書き）"))
                     {
-                        RecordChange("メイク手動対応点の目印を配置", () => Layer.landmarks = FBXUVMakeupLandmarkUtility.CreateManualTemplate(Layer.sourceRegion, Layer.targetRegion));
+                        RecordChange("メイクの対応点を仮配置", () => Layer.landmarks = FBXUVMakeupLandmarkUtility.CreateManualTemplate(Layer.sourceRegion, Layer.targetRegion));
                         selectedPoint = 0; selectIsland = false;
-                        message = FBXUVMessage.Info("部位名付きの仮の位置です。口角・上下唇、左右の目頭・目尻・上下まぶたを、両方の画像で全て合わせてください。自動検出した位置ではありません。");
+                        message = FBXUVMessage.Info("対応点を仮の位置に置きました。両方の画像で、各点を口角、唇、目頭、目尻、まぶたに合わせてください。");
                     }
                     if (GUILayout.Button(new GUIContent("鼻先の候補を1点追加", FBXUVMakeupNoseUtility.SuggestionDescription), GUILayout.Width(170)))
                         TryAddNoseLandmark();
@@ -331,13 +331,13 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
         internal void StoreIsland(bool isSource, in FBXUVRegionPick pick)
         {
             var region = FBXUVRegionFactory.Create(pick, AnalysisCache);
-            RecordChange("メイクの顔UV島を選択", () => {
+            RecordChange("メイクを転送する顔のUV領域を選択", () => {
                 if (isSource) Layer.sourceRegion = region; else Layer.targetRegion = region;
             });
             (isSource ? SourcePane : TargetPane).MarkSaved(FBXUVSavedRegion.From(region));
             if (Layer.landmarks != null && Layer.landmarks.Count > 0)
             {
-                message = FBXUVMessage.Warning("顔のUV島を変更しました。既存の対応点の位置を再確認するか、目・口から初期配置し直してください。");
+                message = FBXUVMessage.Warning("顔のUV領域を変更しました。既存の対応点はそのままです。位置を確認し、必要なら目と口の輪郭に合わせて配置し直してください。");
                 return;
             }
             // The new region is analysed now rather than at the next draw. An unchanged side keeps its current selectors.
@@ -347,13 +347,13 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
             if (!FBXUVMakeupLandmarkUtility.TryGenerateFromLoops(sourceBoundary.boundaries, sourceBoundary.boundarySelection,
                 targetBoundary.boundaries, targetBoundary.boundarySelection, out var generated, out _))
             {
-                message = FBXUVMessage.Warning("目・口の境界を自動で決められなかったため、対応点は配置していません。「2. 対応点を編集」で口・左右の眼の境界を選んで初期配置するか、手動の目印を配置してください。");
+                message = FBXUVMessage.Warning("目と口の輪郭を自動で決められなかったため、対応点は配置していません。「2. 対応点を編集」で輪郭を選んで点を配置するか、「28点を仮配置」で手動調整してください。");
                 return;
             }
             RecordChange("メイク対応点を初期配置", () => Layer.landmarks = generated);
             selectedPoint = 0;
             showLandmarksOnNextLayout = true;
-            message = FBXUVMessage.Info("左右の顔のUV島から、目・口の境界に合わせて28点を自動で初期配置しました。目・口の対応とメイクの位置を確認し、必要に応じて修正してください。");
+            message = FBXUVMessage.Info("目と口の輪郭と画像の四隅に、計28点を自動で配置しました。両方の画像で対応点の位置を確認してください。");
         }
 
         private void DrawOverlay(FBXUVRegionPickerPane pane, MakeupBoundaryState boundary, bool isSource, Rect image)

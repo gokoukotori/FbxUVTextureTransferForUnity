@@ -42,7 +42,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor.NDMF
             }
 
             if (checks.SourceValid && !FBXUVModelPrefabReferenceUtility.ContainsMesh(checks.SourceRoot, layer.sourceRegion == null ? null : layer.sourceRegion.mesh))
-                checks.Add("転送元の顔のメッシュが指定した Model / Prefab 内にありません。" + FBXUVEditorNames.MakeupTransferEditor + "で顔のUV島を選び直してください。");
+                checks.Add("転送元の顔のメッシュが指定した Model / Prefab 内にありません。" + FBXUVEditorNames.MakeupTransferEditor + "で顔のUV領域を選び直してください。");
             if (checks.TargetValid && targetTexture != null && !MatchesTarget(checks.TargetRoot, targetTexture, layer.targetRegion))
                 checks.Add("転送先の顔のメッシュ / サブメッシュが、指定した Model / Prefab でCanvasの対象テクスチャを使用していません。");
             if (avatarRoot != null && targetTexture != null && !MatchesTarget(avatarRoot, targetTexture, layer.targetRegion))

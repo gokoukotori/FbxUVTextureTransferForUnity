@@ -14,7 +14,7 @@ namespace GokouKotori.FBXUVTextureTransfer
         public ComputeShader pixelProcessShader;
 
         private protected override string LoadImageFailureMessage => "FBX UV Eye Texture Transferの生成に失敗しました。透明レイヤーを返します。";
-        private protected override string LoadImageFallbackFailureMessage => "FBX UV Eye Texture Transferの透明fallback生成に失敗しました。";
+        private protected override string LoadImageFallbackFailureMessage => "FBX UV Eye Texture Transferで代わりに表示する透明レイヤーの生成に失敗しました。";
         public Shader ResolveEyeShader() => eyeShader != null ? eyeShader : Resources.Load<Shader>("FBXUVTextureTransfer/EyeTransfer");
         public ComputeShader ResolvePixelProcessShader() => pixelProcessShader != null ? pixelProcessShader : FBXUVTextureTransferResources.LoadPixelProcessShader();
         public bool CanRender(out string reason) => TryPrepare(out _, out reason);

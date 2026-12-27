@@ -20,7 +20,7 @@ namespace GokouKotori.FBXUVTextureTransfer
             if (destination == null) throw new ArgumentNullException(nameof(destination));
             if (entry == null) throw new ArgumentNullException(nameof(entry));
             var overlay = layer.overlayTexture;
-            if (overlay == null) throw new ArgumentException("オーバーレイ画像が未設定です。");
+            if (overlay == null) throw new ArgumentException("オーバーレイが未設定です。");
             var shader = layer.ResolveBodyShader();
             if (shader == null || !shader.isSupported) throw new InvalidOperationException("ボディ転送Shaderを利用できません。");
             var computeShader = layer.ResolvePixelProcessShader();

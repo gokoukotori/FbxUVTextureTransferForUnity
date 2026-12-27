@@ -39,7 +39,7 @@ namespace GokouKotori.FBXUVTextureTransfer
         {
             warp = null;
             if (float.IsNaN(smoothing) || float.IsInfinity(smoothing) || smoothing < 0f || smoothing > .1f)
-                return Fail("変形の安定化は0～0.1の有限値にしてください。", out reason);
+                return Fail("「変形のなめらかさ」は0～0.1の範囲で設定してください。", out reason);
             if (landmarks == null || landmarks.Count < 3 || landmarks.Count > MaxLandmarks)
                 return Fail("対応点は3～128点必要です。", out reason);
             var count = landmarks.Count;

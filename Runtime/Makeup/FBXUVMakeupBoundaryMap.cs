@@ -16,7 +16,7 @@ namespace GokouKotori.FBXUVTextureTransfer
             out FBXUVMakeupExactMap map, out string reason)
         {
             map = null;
-            reason = "口境界の自動補正は適用されていません。";
+            reason = "口の輪郭は自動補正していません。";
             if (layer == null || baseline == null) return false;
             var controls = layer.landmarks;
             // Only use the existing semantic mouth group; arbitrary manual point sets remain unchanged.
@@ -24,11 +24,11 @@ namespace GokouKotori.FBXUVTextureTransfer
                 || controls[4]?.name != "口：UV右口角") return false;
             if (!SelectMouth(layer.sourceRegion, controls.Take(8).Select(p => p.sourceUv).ToArray(), out var source)
                 || !SelectMouth(layer.targetRegion, controls.Take(8).Select(p => p.targetUv).ToArray(), out var target))
-            { reason = "口の閉境界を一意に取得できないため、従来の対応点補間を使用します。"; return false; }
+            { reason = "口の輪郭を特定できないため、対応点をもとに変形します。"; return false; }
             Pair(source, target, out var innerSource, out var innerTarget, out var angles);
             if (innerSource.Count < 8 || innerSource.Count > MaximumBoundaryPoints) return false;
             if (innerTarget.All(p => baseline.TryEvaluate(p, out var q) && DistanceToBoundary(q, source) < 1e-6))
-            { reason = "口境界は既に一致しているため、従来の対応点補間を使用します。"; return false; }
+            { reason = "口の輪郭はすでに合っているため、対応点をもとに変形します。"; return false; }
             var min = target.Aggregate(Vector2.Min); var max = target.Aggregate(Vector2.Max);
             var center = (min + max) * .5f; var half = (max - min) * .5f;
             if (half.x < 1e-5f) return false;
@@ -66,12 +66,12 @@ namespace GokouKotori.FBXUVTextureTransfer
                                 && (!baseline.TryEvaluate(c.targetUv, out var expected)
                                     || Vector2.Distance(q, expected) > 1e-5f))) continue;
                             map = candidate;
-                            reason = "口境界を自動補正: " + map.TriangleCount + "三角形。口周辺では保存点より実際のUV境界を優先します。";
+                            reason = "口の輪郭を自動補正しました（三角形 " + map.TriangleCount + "枚）。口の周りは対応点より実際の輪郭を優先しています。";
                             return true;
                         }
                         catch (ArgumentException) { /* This candidate is unsafe; try the next bounded placement. */ }
                     }
-            reason = "反転・重なりのない口境界写像を生成できないため、従来の対応点補間を使用します。";
+            reason = "口の輪郭に合わせると裏返りや重なりが生じるため、対応点をもとに変形します。";
             return false;
         }
 

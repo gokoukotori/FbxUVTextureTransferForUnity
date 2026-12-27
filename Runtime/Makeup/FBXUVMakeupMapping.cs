@@ -44,7 +44,7 @@ namespace GokouKotori.FBXUVTextureTransfer
             if (Mouth != null && Mouth.TryEvaluate(target, out var local)) return local;
             if (Exact == null) return Warp.Evaluate(target);
             if (Exact.TryEvaluate(target, out var source)) return source;
-            throw new ArgumentException("基本写像の範囲外です。");
+            throw new ArgumentException("指定した位置は、対応点で囲んだ範囲の外にあります。");
         }
     }
 }

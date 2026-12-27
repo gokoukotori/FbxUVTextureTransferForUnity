@@ -699,7 +699,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
             compare = GUILayout.RepeatButton(FBXUVManualCorrectionLabels.Compare);
             if (viewport.DrawControls(SelectedIsland(settings))) repaint?.Invoke();
             if (showDiagnostics)
-                EditorGUILayout.HelpBox("マゼンタ：転送元が見つからないテクセル\n黄色：左右で共有されたUV（片側だけが使われます）", MessageType.None);
+                EditorGUILayout.HelpBox("転送元の位置が見つからなかったテクセルは赤紫で表示します。\n黄色の部分は左右で同じUVを使っているため、片側だけを転送します。", MessageType.None);
 
             EditorGUILayout.Space(4f);
             DrawSelected(settings);
@@ -715,7 +715,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
             }
             EditorGUILayout.HelpBox(
                 "「補正ピンを追加」「固定ピンを追加」を押してから画像をクリックしてピンを置きます。最初のピンを置くと手補正が有効になります。補正ピンはドラッグで動かし、離すと確定します（Undo 1回で戻ります）。Escでドラッグを取り消します。固定ピンは手補正前の対応を保ちます。スクロールで拡大、中ボタンで移動。\n"
-                + "影響範囲は3Dの距離なので、島の境目をまたいで両側が同じように動きます。\n"
+                + "影響範囲は3Dモデル上の距離で決まります。UV領域が分かれていても、境目の両側が一緒に動きます。\n"
                 + "表示はこのレイヤー単体です（最大" + MaxPreviewResolution + "px）。他レイヤー・Shaderを含む仕上がりはTexTransTool のプレビューで確認してください。",
                 MessageType.None);
         }

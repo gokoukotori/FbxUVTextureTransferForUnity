@@ -19,7 +19,7 @@ namespace GokouKotori.FBXUVTextureTransfer
             int maximumBoundaryPoints, out Analysis analysis, out string error)
         {
             analysis = null;
-            error = "顔のUV島を選択してください。";
+            error = "顔のUV領域を選択してください。";
             if (triangles == null || triangles.Count == 0) return false;
             var result = new Analysis();
             var vertices = new List<Vector2>();

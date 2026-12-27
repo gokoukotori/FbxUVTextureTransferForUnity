@@ -16,7 +16,7 @@ namespace GokouKotori.FBXUVTextureTransfer
         [Range(0f, .1f)] public float warpSmoothing;
 
         private protected override string LoadImageFailureMessage => "メイク転送に失敗しました。透明レイヤーを返します。";
-        private protected override string LoadImageFallbackFailureMessage => "メイク転送の透明fallback生成に失敗しました。";
+        private protected override string LoadImageFallbackFailureMessage => "メイク転送で代わりに表示する透明レイヤーの生成に失敗しました。";
 
         [NonSerialized] private FBXUVMakeupComputationCache computationCache;
         [NonSerialized] private FBXUVLiveMeshAnalysis sourceAnalysis, targetAnalysis;
@@ -47,11 +47,11 @@ namespace GokouKotori.FBXUVTextureTransfer
                 if (sourceAnalysis == null) sourceAnalysis = new FBXUVLiveMeshAnalysis();
                 if (targetAnalysis == null) targetAnalysis = new FBXUVLiveMeshAnalysis();
                 if (!IsRegionReady(sourceRegion, sourceAnalysis) || !IsRegionReady(targetRegion, targetAnalysis))
-                    return Fail("顔のUV島の選択・UV・メッシュの内容が無効です。顔のUV島を選び直してください。", out reason);
+                    return Fail("顔のUV領域が未設定か、現在のメッシュと一致しません。顔のUV領域を選び直してください。", out reason);
             }
             catch (Exception)
             {
-                return Fail("顔のメッシュのUV・三角形を読み取れません。顔のUV島を選び直してください。", out reason);
+                return Fail("顔のメッシュからUV座標または三角形を読み取れません。顔のUV領域を選び直してください。", out reason);
             }
             try { mapping = GetMapping(); }
             catch (Exception exception) { return Fail("基本変形を生成できません。" + exception.Message, out reason); }

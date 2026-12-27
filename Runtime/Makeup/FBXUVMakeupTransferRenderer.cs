@@ -22,7 +22,7 @@ namespace GokouKotori.FBXUVTextureTransfer
             if (mapping == null) throw new ArgumentNullException(nameof(mapping));
             var warp = mapping.Warp;
             if (layer.makeupTexture == null || layer.targetRegion == null || layer.sourceRegion == null)
-                throw new ArgumentException("メイクの透過PNGと転送元・転送先の顔のUV島が必要です。");
+                throw new ArgumentException("メイクの透過PNGと転送元・転送先の顔のUV領域が必要です。");
             var shader = layer.ResolveTransferShader();
             if (shader == null || !shader.isSupported) throw new InvalidOperationException("メイク転送Shaderを利用できません。");
             RenderResources resources = null;
@@ -101,8 +101,8 @@ namespace GokouKotori.FBXUVTextureTransfer
                     }
                     else Material.SetInt("_UseExactMapping", 0);
                     sourceMask = FBXUVSourceTriangleMask.Create(layer.sourceRegion.triangles, 32,
-                        "転送元の顔三角形がありません。", "転送元の顔三角形には0〜1の有限UVが必要です。",
-                        "転送元の顔三角形が全て退化しています。");
+                        "転送元の顔に三角形がありません。", "転送元の顔のUV座標は0〜1の範囲に収めてください。",
+                        "転送元の顔のUV上で、すべての三角形がつぶれています。");
                     sourceMask.Bind(Material);
                     Mesh = CreateTargetMesh(layer.targetRegion.triangles);
                     GpuPoints = mapping.Warp.GetGpuPoints();
@@ -138,12 +138,12 @@ namespace GokouKotori.FBXUVTextureTransfer
 
         private static Mesh CreateTargetMesh(IReadOnlyList<FBXUVTriangle> triangles)
         {
-            if (triangles == null || triangles.Count == 0) throw new ArgumentException("転送先の顔三角形がありません。");
+            if (triangles == null || triangles.Count == 0) throw new ArgumentException("転送先の顔の三角形がありません。");
             var vertices = new List<Vector3>(triangles.Count * 3);
             var indices = new List<int>(triangles.Count * 3);
             foreach (var triangle in triangles)
             {
-                if (triangle == null) throw new ArgumentException("転送先の顔三角形が無効です。");
+                if (triangle == null) throw new ArgumentException("転送先の顔の三角形が無効です。");
                 for (var i = 0; i < 3; i++)
                 {
                     var uv = triangle.GetPoint(i);

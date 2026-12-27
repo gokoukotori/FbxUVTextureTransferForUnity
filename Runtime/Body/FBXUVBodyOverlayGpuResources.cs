@@ -11,9 +11,9 @@ namespace GokouKotori.FBXUVTextureTransfer
     {
         internal const int SourceMaskGridSize = 128;
         internal const float InvalidUv = -1f;
-        private const string EmptySourceMessage = "転送元のボディ三角形がありません。";
-        private const string InvalidSourceUvMessage = "転送元のボディ三角形には0〜1の有限UVが必要です。";
-        private const string DegenerateSourceMessage = "転送元のボディ三角形が全て退化しています。";
+        private const string EmptySourceMessage = "転送元のボディに三角形がありません。";
+        private const string InvalidSourceUvMessage = "転送元のボディのUV座標は0〜1の範囲に収めてください。";
+        private const string DegenerateSourceMessage = "転送元のボディのUV上で、すべての三角形がつぶれています。";
 
         private FBXUVBodyOverlayGpuResources()
         {

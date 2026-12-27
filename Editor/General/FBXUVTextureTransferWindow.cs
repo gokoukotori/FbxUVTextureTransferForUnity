@@ -13,7 +13,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
         private static readonly ProfilerMarker WindowGuiMarker =
             new ProfilerMarker("FBXUVTextureTransfer.EditorWindow.OnGUI");
 
-        private const string MissingBindingMessage = "選択中のRegionがレイヤーにありません。";
+        private const string MissingBindingMessage = "選択中の組み合わせがレイヤーにありません。";
         private static readonly GUIContent OrientationLabel =
             new GUIContent("向き補正", "転送元画像を転送先の領域へ配置する向きを手動で指定します。");
         private static readonly GUIContent[] OrientationOptions =
@@ -33,7 +33,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
         internal FBXUVRegionPickerPane SourcePane => sourcePane ??= new FBXUVRegionPickerPane("転送元：UV", AnalysisCache);
         internal FBXUVRegionPickerPane TargetPane => targetPane ??= new FBXUVRegionPickerPane("転送先：UV", AnalysisCache);
         internal FBXUVEntryListControl RegionList =>
-            regionList ??= new FBXUVEntryListControl("Region", "転送元／転送先のUV島の選択も削除されます。");
+            regionList ??= new FBXUVEntryListControl("組み合わせ", "転送元と転送先で選んだUV領域も登録から外れます。");
         internal int ActiveRegionIndex => activeRegionIndex;
         internal string ActiveRegionName => activeRegionName;
 
@@ -160,7 +160,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
             return Reconcile(serializedLayer, forceRefresh ? FBXUVRefreshKind.RestoreSaved : FBXUVRefreshKind.None);
         }
 
-        // On a layer without Regions the first island picked adds one, as 「Regionを追加」 would.
+        // On a layer without Regions the first island picked adds one, as 「組み合わせを追加」 would.
         internal void StoreIsland(bool isSource, in FBXUVRegionPick pick)
         {
             if (!isSource && !FBXUVCanvasHierarchyUtility.TryFindCanvas(Layer, out _, out _, out _)) return;
@@ -178,7 +178,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
             if (property == null) return;
 
             var region = FBXUVRegionFactory.Create(pick, AnalysisCache);
-            Undo.RecordObject(currentSerializedLayer.targetObject, "UV島を選択");
+            Undo.RecordObject(currentSerializedLayer.targetObject, "UV領域を選択");
             property.FindPropertyRelative("mesh").objectReferenceValue = region.Mesh;
             property.FindPropertyRelative("subMeshIndex").intValue = region.SubMeshIndex;
             property.FindPropertyRelative("uvChannel").intValue = region.UvChannel;
@@ -213,7 +213,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
         private void DrawRegionSelection(SerializedObject serializedLayer)
         {
             EditorGUILayout.Space(8f);
-            EditorGUILayout.LabelField("UV島の対応付け", EditorStyles.boldLabel);
+            EditorGUILayout.LabelField("転送元と転送先の組み合わせ", EditorStyles.boldLabel);
             var selected = activeRegionIndex;
             var command = RegionList.DrawSelector(CollectRegionNames(serializedLayer), ref selected);
             if (command != FBXUVEntryCommand.None)
@@ -227,7 +227,11 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
             }
 
             var binding = GetActiveBinding(serializedLayer);
-            if (binding == null) return;
+            if (binding == null)
+            {
+                EditorGUILayout.HelpBox("左の画像で転送元、右の画像で転送先をクリックしてください。UV上で面がつながった範囲（UV領域）を選ぶと、最初の組み合わせが作られます。", MessageType.Info);
+                return;
+            }
 
             RegionList.DrawEnabledAndName(binding, activeRegionIndex, RenameRegion);
             var orientation = binding.FindPropertyRelative("orientation");
@@ -265,7 +269,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
                 FBXUVRegionBindingSerializedPropertyUtility.FindBindings(currentSerializedLayer));
             if (index < 0) return -1;
 
-            ApplyRegionListChange(currentSerializedLayer, "Regionを追加");
+            ApplyRegionListChange(currentSerializedLayer, "組み合わせを追加");
             SelectRegion(currentSerializedLayer, index,
                 keepPendingPicks ? FBXUVRefreshKind.PreservePending : FBXUVRefreshKind.RestoreSaved);
             return index;
@@ -281,7 +285,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
             var bindings = FBXUVRegionBindingSerializedPropertyUtility.FindBindings(currentSerializedLayer);
             if (!FBXUVRegionBindingSerializedPropertyUtility.DeleteAt(bindings, index)) return false;
 
-            ApplyRegionListChange(currentSerializedLayer, "Regionを削除");
+            ApplyRegionListChange(currentSerializedLayer, "組み合わせを削除");
             SelectRegion(currentSerializedLayer, Mathf.Min(index, bindings.arraySize - 1));
             return true;
         }
@@ -296,7 +300,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
             var bindings = FBXUVRegionBindingSerializedPropertyUtility.FindBindings(currentSerializedLayer);
             if (!FBXUVRegionBindingSerializedPropertyUtility.Move(bindings, index, newIndex)) return false;
 
-            ApplyRegionListChange(currentSerializedLayer, "Regionの順番を変更");
+            ApplyRegionListChange(currentSerializedLayer, "組み合わせの順番を変更");
             if (index == activeRegionIndex) activeRegionIndex = newIndex;
             return true;
         }
@@ -314,7 +318,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
             var bindings = FBXUVRegionBindingSerializedPropertyUtility.FindBindings(currentSerializedLayer);
             if (!FBXUVRegionBindingSerializedPropertyUtility.TryRename(bindings, index, requestedName, out error)) return false;
 
-            ApplyRegionListChange(currentSerializedLayer, "Region名を変更");
+            ApplyRegionListChange(currentSerializedLayer, "組み合わせの名前を変更");
             // The active Region is reconciled by name.
             if (index == activeRegionIndex)
             {
@@ -470,7 +474,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
             {
                 var name = bindings.GetArrayElementAtIndex(index)
                     .FindPropertyRelative("name")?.stringValue?.Trim();
-                regionNameLabels[index] = string.IsNullOrEmpty(name) ? $"Region {index + 1}" : name;
+                regionNameLabels[index] = string.IsNullOrEmpty(name) ? $"組み合わせ {index + 1}" : name;
             }
 
             regionNameLabelsValid = true;

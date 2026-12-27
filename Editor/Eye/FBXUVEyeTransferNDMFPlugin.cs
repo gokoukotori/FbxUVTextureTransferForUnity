@@ -11,8 +11,8 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor.NDMF
     {
         public override string QualifiedName => "com.gokoukotori.fbx-uv-texture-transfer.eye";
         public override string DisplayName => "FBX UV Eye Texture Transfer";
-        protected override string ValidationPassName => "アイ転写の設定を検証";
-        protected override string CleanupPassName => "アイ転写コンポーネントを除去";
+        protected override string ValidationPassName => "アイ転送の設定を検証";
+        protected override string CleanupPassName => "アイ転送コンポーネントを除去";
 
         protected override IEnumerable<FBXUVTransferValidationIssue> ValidateForBuild(
             FBXUVEyeTextureTransferLayer layer, GameObject avatarRoot) =>

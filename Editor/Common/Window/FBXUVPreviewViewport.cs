@@ -61,7 +61,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
                     ShowAll();
                     changed = true;
                 }
-                if (GUILayout.Button("選択中の島を拡大") && selectedIsland != null)
+                if (GUILayout.Button("選択範囲を拡大") && selectedIsland != null)
                 {
                     Frame(selectedIsland.bounds);
                     changed = true;

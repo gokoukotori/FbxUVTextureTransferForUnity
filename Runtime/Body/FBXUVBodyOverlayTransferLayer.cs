@@ -22,7 +22,7 @@ namespace GokouKotori.FBXUVTextureTransfer
         [NonSerialized] private string lastLoggedReason;
 
         private protected override string LoadImageFailureMessage => "FBX UV Body Overlay Transferの生成に失敗しました。透明レイヤーを返します。";
-        private protected override string LoadImageFallbackFailureMessage => "FBX UV Body Overlay Transferの透明fallback生成に失敗しました。";
+        private protected override string LoadImageFallbackFailureMessage => "FBX UV Body Overlay Transferで代わりに表示する透明レイヤーの生成に失敗しました。";
         public Shader ResolveBodyShader() => bodyShader != null ? bodyShader : Resources.Load<Shader>("FBXUVTextureTransfer/BodyOverlayTransfer");
         public ComputeShader ResolvePixelProcessShader() => pixelProcessShader != null ? pixelProcessShader : FBXUVTextureTransferResources.LoadPixelProcessShader();
         public bool CanRender(out string reason) => TryPrepare(ResolveCanvasResolution(), out _, out reason);
@@ -70,7 +70,7 @@ namespace GokouKotori.FBXUVTextureTransfer
                 var shader = ResolveBodyShader();
                 if (!SystemInfo.supportsComputeShaders || shader == null || !shader.isSupported || ResolvePixelProcessShader() == null)
                     throw new ArgumentException("ボディ転送のShader / ComputeShaderを利用できません。");
-                if (overlayTexture == null) throw new ArgumentException("オーバーレイ画像が未設定です。");
+                if (overlayTexture == null) throw new ArgumentException("オーバーレイが未設定です。");
                 if (sourceModelOrPrefab == null) throw new ArgumentException("転送元 Model / Prefab が未設定です。");
                 if (targetModelOrPrefab == null) throw new ArgumentException("転送先 Model / Prefab が未設定です。");
                 if (sourceBodyTexture == null) throw new ArgumentException("転送元ボディテクスチャが未設定です。");

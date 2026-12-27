@@ -105,7 +105,7 @@ namespace GokouKotori.FBXUVTextureTransfer
                     for (var i = 0; i < p.Length; i += 3)
                     {
                         if (Mathf.Abs(FBXUVEyeFrame.Cross((Vector2)(p[i + 1] - p[i]), (Vector2)(p[i + 2] - p[i]))) < 1e-10f)
-                            throw new ArgumentException("目の投影に退化した三角形があります。");
+                            throw new ArgumentException("目を正面から見ると、つぶれて面積がほとんどない三角形があります。");
                         data.Add(p[i]); data.Add(p[i + 1]); data.Add(p[i + 2]);
                         var uv = values ?? geometry.Uvs;
                         data.Add(new Vector4(uv[i].x, uv[i].y, uv[i + 1].x, uv[i + 1].y)); data.Add(uv[i + 2]);

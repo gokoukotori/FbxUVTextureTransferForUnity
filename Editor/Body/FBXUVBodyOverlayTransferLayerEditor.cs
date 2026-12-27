@@ -78,7 +78,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
             DrawHeader("ボディ転送（β版）");
             var previousSource = layer.sourceModelOrPrefab;
             DrawModelFields();
-            EditorGUILayout.PropertyField(serializedObject.FindProperty("overlayTexture"), new GUIContent("オーバーレイ画像"));
+            EditorGUILayout.PropertyField(serializedObject.FindProperty("overlayTexture"), new GUIContent("オーバーレイ", "転送元のボディに合わせて描いたタトゥーやペイントなどの透過PNGを指定します。"));
             var changed = serializedObject.ApplyModifiedProperties();
             // The source model drives the suggestion, so it is applied before the source body texture is drawn.
             if (layer.sourceModelOrPrefab != previousSource)

@@ -91,11 +91,6 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
                 }
             }
 
-            if (!hasEntries)
-            {
-                EditorGUILayout.HelpBox($"{kind}がありません。「{kind}を追加」で追加してください。", MessageType.Info);
-            }
-
             if (command != FBXUVEntryCommand.None) ClearNameError();
             return command;
         }

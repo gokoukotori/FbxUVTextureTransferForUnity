@@ -38,14 +38,14 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
         {
             if (!TryGetElement(bindings, index, out var binding))
             {
-                error = "変更対象のRegionが見つかりません。";
+                error = "変更する組み合わせが見つかりません。";
                 return false;
             }
 
             var normalizedName = (requestedName ?? string.Empty).Trim();
             if (normalizedName.Length == 0)
             {
-                error = "Region名を空にはできません。";
+                error = "組み合わせの名前を空にはできません。";
                 return false;
             }
 
@@ -58,7 +58,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
                     .stringValue;
                 if (FBXUVEntryListControl.NamesEqual(candidate, normalizedName))
                 {
-                    error = "同名のRegionが既にあります。";
+                    error = "同じ名前の組み合わせが既にあります。";
                     return false;
                 }
             }
@@ -103,7 +103,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
 
         internal static string GenerateUniqueName(SerializedProperty bindings)
         {
-            const string baseName = "Region";
+            const string baseName = "組み合わせ";
             if (!ContainsName(bindings, baseName)) return baseName;
 
             for (var suffix = 2; suffix < int.MaxValue; suffix++)
@@ -112,7 +112,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
                 if (!ContainsName(bindings, candidate)) return candidate;
             }
 
-            throw new InvalidOperationException("新しいRegion名を生成できませんでした。");
+            throw new InvalidOperationException("新しい組み合わせに名前を付けられませんでした。");
         }
 
         private static bool ContainsName(SerializedProperty bindings, string name)

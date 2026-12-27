@@ -10,6 +10,8 @@ namespace GokouKotori.FBXUVTextureTransfer
     // flattening the iris must not silently stretch the pupil or change its depth test.
     internal static class FBXUVEyeTopology
     {
+        internal const string MethodLabel = "トポロジー型";
+
         internal static void ValidateManualTarget(FBXUVEyeMapping map)
         {
             // Manual inverse sampling needs an unambiguous physical-plane lookup in both modes.
@@ -19,9 +21,9 @@ namespace GokouKotori.FBXUVTextureTransfer
         internal static void Apply(FBXUVEyeMapping map, FBXUVEyeBinding binding)
         {
             if (map.Iris.Loops.Count > 2)
-                throw new ArgumentException("トポロジー型の虹彩は、穴なし、または瞳孔に対応する穴1つの領域を指定してください。");
+                throw new ArgumentException($"「{MethodLabel}」では、穴のない虹彩か、瞳孔用の穴が1つだけある虹彩を選んでください。");
             if (!map.HasPupil && map.Iris.Loops.Count != 1)
-                throw new ArgumentException("画像一体型のトポロジー転送には、穴のない虹彩を指定してください。穴を埋める画像は生成しません。");
+                throw new ArgumentException($"画像一体型で「{MethodLabel}」を使うには、穴のない虹彩を選んでください。");
 
             var source = new Surface(map.Iris, map.SourceFrame, "虹彩");
             var target = new Surface(map.Target, map.TargetFrame, "転送先");
@@ -83,7 +85,7 @@ namespace GokouKotori.FBXUVTextureTransfer
             {
                 var cross = FBXUVMath.CrossDouble(contour[i] - center, contour[(i + 1) % contour.Length] - center);
                 if (Math.Abs(cross) < 1e-10 || (sign != 0 && Math.Sign(cross) != sign))
-                    throw new ArgumentException("トポロジー型: " + label + "を瞳孔中心から対応付けできません。");
+                    throw new ArgumentException($"「{MethodLabel}」で瞳孔の中心から{label}までの距離を特定できません。");
                 sign = Math.Sign(cross);
             }
         }
@@ -100,7 +102,7 @@ namespace GokouKotori.FBXUVTextureTransfer
                 var t = FBXUVMath.CrossDouble(a, edge) / denominator; var u = FBXUVMath.CrossDouble(a, direction) / denominator;
                 if (t > 0 && u >= -1e-6 && u <= 1 + 1e-6) distance = Math.Min(distance, t);
             }
-            if (double.IsInfinity(distance)) throw new ArgumentException("トポロジー型: 瞳孔の境界を対応付けできません。");
+            if (double.IsInfinity(distance)) throw new ArgumentException($"「{MethodLabel}」で瞳孔の輪郭を合わせられません。");
             return (float)distance;
         }
 
@@ -113,7 +115,7 @@ namespace GokouKotori.FBXUVTextureTransfer
                     var c = outer[j]; var d = outer[(j + 1) % outer.Length];
                     if (FBXUVMath.CrossDouble(b-a,c-a)*FBXUVMath.CrossDouble(b-a,d-a) < -1e-16
                         && FBXUVMath.CrossDouble(d-c,a-c)*FBXUVMath.CrossDouble(d-c,b-c) < -1e-16)
-                        throw new ArgumentException("トポロジー型: 補正した瞳孔が目の外周を越えています。位置・大きさを調整してください。");
+                        throw new ArgumentException($"「{MethodLabel}」で補正した瞳孔が目からはみ出しています。位置・大きさを調整してください。");
                 }
         }
 
@@ -128,7 +130,7 @@ namespace GokouKotori.FBXUVTextureTransfer
             private readonly string label;
             private readonly string method;
 
-            internal Surface(FBXUVEyeGeometry geometry, FBXUVEyeFrame frame, string label, string method = "トポロジー型")
+            internal Surface(FBXUVEyeGeometry geometry, FBXUVEyeFrame frame, string label, string method = MethodLabel)
             {
                 this.label = label;
                 this.method = method;
@@ -161,7 +163,7 @@ namespace GokouKotori.FBXUVTextureTransfer
             {
                 var x=(double)a.y*b.z-(double)a.z*b.y; var y=(double)a.z*b.x-(double)a.x*b.z; var z=(double)a.x*b.y-(double)a.y*b.x;
                 var area=Math.Sqrt(x*x+y*y+z*z);
-                if (area <= 1e-24) throw Error("退化した三角形があります。");
+                if (area <= 1e-24) throw Error("つぶれて面積がほとんどない三角形があります。");
                 return ((double)a.x*b.x+(double)a.y*b.y+(double)a.z*b.z)/area;
             }
 
@@ -260,7 +262,7 @@ namespace GokouKotori.FBXUVTextureTransfer
                     if(Math.Min(wa,Math.Min(wb,wc)) < -1e-5) continue;
                     return to[a]*(float)wa+to[b]*(float)wb+to[c]*(float)wc;
                 }
-                throw Error("瞳孔または対応点が目の領域外にあります。位置・大きさとUV島を確認してください。");
+                throw Error("瞳孔または対応点が目の領域外にあります。位置・大きさとUV領域を確認してください。");
             }
 
             private ArgumentException Error(string message) => new ArgumentException(method+"（"+label+"）: "+message);
@@ -274,7 +276,7 @@ namespace GokouKotori.FBXUVTextureTransfer
                     var a=cornerIds[t*3];var b=cornerIds[t*3+1];var c=cornerIds[t*3+2];
                     var old=FBXUVMath.CrossDouble(Plane[b]-Plane[a],Plane[c]-Plane[a]);var area=FBXUVMath.CrossDouble(points[b]-points[a],points[c]-points[a]);
                     var ratio=area/old;
-                    if(Math.Abs(area)<1e-10 || ratio<1e-6 || ratio>1e6) throw Error("面の反転・退化または極端な伸縮が発生します。補正を弱めてください。");
+                    if(Math.Abs(area)<1e-10 || ratio<1e-6 || ratio>1e6) throw Error("面が裏返るか、極端に伸び縮みします。補正を弱めてください。");
                     min[t]=Vector2.Min(points[a],Vector2.Min(points[b],points[c])); max[t]=Vector2.Max(points[a],Vector2.Max(points[b],points[c]));
                 }
                 var ordered=Enumerable.Range(0,count).OrderBy(t=>min[t].x).ToArray();

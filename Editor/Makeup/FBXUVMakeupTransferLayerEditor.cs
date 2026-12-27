@@ -23,7 +23,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
             DrawModelFields();
             EditorGUILayout.PropertyField(serializedObject.FindProperty("makeupTexture"), new GUIContent("メイクの透過PNG"));
             EditorGUILayout.PropertyField(serializedObject.FindProperty("sourceReferenceTexture"), new GUIContent("元の顔画像（編集時の背景・任意）"));
-            EditorGUILayout.PropertyField(serializedObject.FindProperty("warpSmoothing"), new GUIContent("変形の安定化係数", "同じ三角形補間の対応位置を正則化します。0は正則化なし。値を上げると対応点からのずれを許容します。口境界の自動補正は係数によらず有効です。"));
+            EditorGUILayout.PropertyField(serializedObject.FindProperty("warpSmoothing"), new GUIContent("変形のなめらかさ", "0では対応点の位置に合わせます。値を上げると、対応点からの多少のずれを許して、変形をなめらかにします。"));
             if (serializedObject.ApplyModifiedProperties()) InvalidateResults();
             var layer = Layer;
             FBXUVLayerInspectorGUI.DrawCanvasTarget(layer);
@@ -39,7 +39,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
 
         private void DrawWarpInspection()
         {
-            EditorGUILayout.HelpBox("係数によらず三角形補間を使い、取得できた口のUV境界を自動で合わせます。口周辺では保存された目印より実際の境界を優先します。自動補正が成立しない場合は対応点補間を維持します。係数は対応位置の正則化の強さだけを調整します。", MessageType.Info);
+            EditorGUILayout.HelpBox("「変形のなめらかさ」の値にかかわらず、口の周りはできるだけ実際の輪郭に合わせます。輪郭に合わせられない場合は、対応点をもとに変形します。", MessageType.Info);
             EditorGUILayout.HelpBox("形状や色の自然さはアバター表示でも確認してください。", MessageType.None);
             DrawDiagnostics();
         }
@@ -58,7 +58,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
                 var maximumError = 0f;
                 foreach (var point in layer.landmarks)
                     maximumError = Mathf.Max(maximumError, Vector2.Distance(mapping.Evaluate(point.targetUv), point.sourceUv));
-                return FBXUVMessage.Info("三角形補間: " + mapping.Exact.TriangleCount + "三角形。局所反転・重なりなし。最終表示は別途確認してください。"
+                return FBXUVMessage.Info("変形後の三角形 " + mapping.Exact.TriangleCount + "枚に、裏返りや重なりはありません。アバターでも見た目を確認してください。"
                     + "\n" + mapping.BoundaryReason
                     + "\n対応点の最大ずれ: " + maximumError.ToString("G6") + " 転送元UV");
             }

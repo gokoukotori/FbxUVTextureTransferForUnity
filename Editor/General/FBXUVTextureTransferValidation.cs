@@ -94,7 +94,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor.NDMF
 
             if (bindings == null || !bindings.isArray || bindings.arraySize == 0)
             {
-                Add(issues, $"Region の一覧が空です。{FBXUVEditorNames.TextureTransferEditor}で少なくとも1つ追加してください。空の一覧を全Regionとして扱うことはできません。", layer);
+                Add(issues, $"転送元と転送先の組み合わせがありません。{FBXUVEditorNames.TextureTransferEditor}で転送元と転送先のUV領域を選んでください。", layer);
                 ValidateResources(layer, issues);
                 return issues;
             }
@@ -110,7 +110,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor.NDMF
                     : null;
                 if (bindingValue == null)
                 {
-                    Add(issues, $"{index + 1}番目の Region が未設定です。", layer);
+                    Add(issues, $"{index + 1}番目の組み合わせが未設定です。", layer);
                     continue;
                 }
 
@@ -125,13 +125,13 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor.NDMF
                 var name = rawName?.Trim();
                 if (string.IsNullOrEmpty(name))
                 {
-                    Add(issues, $"{index + 1}番目の Region の名前が空です。", layer);
+                    Add(issues, $"{index + 1}番目の組み合わせの名前が空です。", layer);
                     continue;
                 }
 
                 if (!boundNames.Add(name))
                 {
-                    Add(issues, $"Region「{name}」が重複しています。名前は前後の空白を除去して大文字小文字を区別せず照合されます。", layer);
+                    Add(issues, $"組み合わせ「{name}」の名前が重複しています。前後の空白と英字の大文字・小文字の違いは無視されます。", layer);
                     continue;
                 }
 
@@ -141,11 +141,11 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor.NDMF
                     : (FBXUVTransferOrientation)orientationProperty.intValue;
                 if (!FBXUVDeformationUtility.IsDefinedOrientation(orientation))
                 {
-                    Add(issues, $"Region「{name}」の向き補正値が不正です。向き補正を選び直してください。", layer);
+                    Add(issues, $"組み合わせ「{name}」の「向き補正」を選び直してください。", layer);
                 }
 
                 var sourceRegion = binding.FindPropertyRelative("sourceRegion");
-                var sourceLabel = $"Region「{name}」の転送元";
+                var sourceLabel = $"組み合わせ「{name}」の転送元";
                 if (bindingValue.sourceRegion == null || sourceRegion == null)
                 {
                     Add(issues, $"{sourceLabel}が未設定です。{FBXUVEditorNames.TextureTransferEditor}で設定してください。", layer);
@@ -166,7 +166,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor.NDMF
                 }
 
                 var targetRegion = binding.FindPropertyRelative("targetRegion");
-                var targetLabel = $"Region「{name}」の転送先";
+                var targetLabel = $"組み合わせ「{name}」の転送先";
                 if (bindingValue.targetRegion == null || targetRegion == null)
                 {
                     Add(issues, $"{targetLabel}が未設定です。{FBXUVEditorNames.TextureTransferEditor}で設定してください。", layer);
@@ -191,7 +191,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor.NDMF
 
             if (enabledCount == 0)
             {
-                Add(issues, "有効な Region がありません。", layer);
+                Add(issues, "有効な組み合わせがありません。転送したい組み合わせの「有効」にチェックを入れてください。", layer);
             }
 
             ValidateResources(layer, issues);
@@ -208,7 +208,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor.NDMF
             var mesh = region.FindPropertyRelative("mesh")?.objectReferenceValue as Mesh;
             if (mesh == null)
             {
-                Add(issues, $"{label}のメッシュが未設定です。{FBXUVEditorNames.TextureTransferEditor}でUV島を選び直してください。", contextObject);
+                Add(issues, $"{label}のメッシュが未設定です。{FBXUVEditorNames.TextureTransferEditor}でUV領域を選び直してください。", contextObject);
                 return;
             }
 
@@ -245,7 +245,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor.NDMF
                 var currentHash = analysis.GetContentHash();
                 if (string.IsNullOrEmpty(savedHash) || !string.Equals(savedHash, currentHash, StringComparison.Ordinal))
                 {
-                    Add(issues, $"{label}のメッシュの内容が保存時と異なります。自動修復は行わないため{FBXUVEditorNames.TextureTransferEditor}でUV島を選び直してください。", contextObject);
+                    Add(issues, $"{label}のメッシュの内容が保存時と異なります。{FBXUVEditorNames.TextureTransferEditor}でUV領域を選び直してください。", contextObject);
                 }
             }
             catch (Exception exception)
@@ -266,7 +266,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor.NDMF
             var maxV = bounds?.FindPropertyRelative("maxV")?.floatValue ?? 0f;
             if (!(maxU > minU) || !(maxV > minV))
             {
-                Add(issues, $"{label}のUVの範囲が無効です。{FBXUVEditorNames.TextureTransferEditor}でUV島を選び直してください。", contextObject);
+                Add(issues, $"{label}のUVの範囲が無効です。{FBXUVEditorNames.TextureTransferEditor}でUV領域を選び直してください。", contextObject);
             }
         }
 
@@ -287,7 +287,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor.NDMF
             {
                 Add(
                     issues,
-                    $"Region「{regionName}」の転送先のメッシュ「{mesh.name}」はアバター配下のRendererで使用されていません。Region「{regionName}」の転送先を確認してください。",
+                    $"組み合わせ「{regionName}」の転送先のメッシュ「{mesh.name}」はアバター配下のRendererで使用されていません。組み合わせ「{regionName}」の転送先を確認してください。",
                     contextObject);
                 return;
             }
@@ -302,7 +302,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor.NDMF
             {
                 Add(
                     issues,
-                    $"Region「{regionName}」の転送先のメッシュ「{mesh.name}」/ サブメッシュ {subMeshIndex} を、Canvasの対象テクスチャを使って描画するRendererがアバター配下にありません。Region「{regionName}」の転送先またはアバターのMaterialを確認してください。",
+                    $"組み合わせ「{regionName}」の転送先のメッシュ「{mesh.name}」/ サブメッシュ {subMeshIndex} を、Canvasの対象テクスチャを使って描画するRendererがアバター配下にありません。組み合わせ「{regionName}」の転送先またはアバターのMaterialを確認してください。",
                     contextObject);
             }
         }
@@ -336,7 +336,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor.NDMF
             ICollection<FBXUVTransferValidationIssue> issues)
         {
             if (!ValidateRegionMeshInRoot(
-                    region, $"Region「{regionName}」の転送先", "転送先", targetRoot, contextObject, issues))
+                    region, $"組み合わせ「{regionName}」の転送先", "転送先", targetRoot, contextObject, issues))
                 return;
 
             if (targetCandidates == null) return;
@@ -351,7 +351,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor.NDMF
             {
                 Add(
                     issues,
-                    $"Region「{regionName}」の転送先のメッシュ「{mesh.name}」/ サブメッシュ {subMeshIndex} は、Canvasの対象テクスチャを使用する転送先 Model / Prefab 配下の候補に含まれていません。{FBXUVEditorNames.TextureTransferEditor}でRegion「{regionName}」の転送先を選び直してください。",
+                    $"組み合わせ「{regionName}」の転送先のメッシュ「{mesh.name}」/ サブメッシュ {subMeshIndex} は、Canvasの対象テクスチャを使用する転送先 Model / Prefab 配下の候補に含まれていません。{FBXUVEditorNames.TextureTransferEditor}で組み合わせ「{regionName}」の転送先を選び直してください。",
                     contextObject);
             }
         }
@@ -366,7 +366,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor.NDMF
 
             var packagedPixelProcessShader = FBXUVTextureTransferResources.LoadPixelProcessShader();
             var pixelProcessShader = layer.ResolvePixelProcessShader();
-            if (ValidatePackagedResource(packagedPixelProcessShader, pixelProcessShader, "穴埋め・bleed用ComputeShader", layer, issues))
+            if (ValidatePackagedResource(packagedPixelProcessShader, pixelProcessShader, "隙間を埋めて縁の色を延ばすComputeShader", layer, issues))
             {
                 ValidateComputeKernel(pixelProcessShader, "InitializeSeeds", layer, issues);
                 ValidateComputeKernel(pixelProcessShader, "PropagateSeeds", layer, issues);
@@ -408,7 +408,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor.NDMF
         {
             if (!shader.HasKernel(kernelName))
             {
-                Add(issues, $"穴埋め・bleed用ComputeShaderにkernel「{kernelName}」がありません。", contextObject);
+                Add(issues, $"隙間を埋めて縁の色を延ばすComputeShaderにカーネル「{kernelName}」がありません。", contextObject);
             }
         }
 

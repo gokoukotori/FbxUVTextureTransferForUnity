@@ -28,7 +28,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
         [NonSerialized] private FBXUVRegionPickerPane[] panes;
         [NonSerialized] private int syncedEyeCount = -1;
         private readonly FBXUVEyeManualEditor manualEditor = new FBXUVEyeManualEditor();
-        private readonly FBXUVEntryListControl eyeList = new FBXUVEntryListControl("目", "虹彩・瞳孔・転送先のUV島の選択と手補正も削除されます。");
+        private readonly FBXUVEntryListControl eyeList = new FBXUVEntryListControl("目", "この目で選んだUV領域と手補正の設定も削除されます。");
 
         // Created lazily: the base analysis cache is not initialized yet while derived fields are.
         internal FBXUVRegionPickerPane[] Panes => panes ??= new[]
@@ -40,7 +40,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
 
         protected override string WindowTitle => FBXUVEditorNames.EyeTransferEditor;
 
-        internal static readonly string[] EditingTabLabels = { "1. UV島を選択", "2. 手補正" };
+        internal static readonly string[] EditingTabLabels = { "1. UV領域を選択", "2. 手補正" };
 
         [MenuItem(FBXUVEditorNames.MenuRoot + FBXUVEditorNames.EyeTransferEditor, priority = 102)]
         public static void Open()
@@ -112,7 +112,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
             if (EyeCount() == 0)
             {
                 // The panes are shown before any eye exists: the first island picked adds one (StoreIsland).
-                EditorGUILayout.HelpBox("目はまだありません。UV島を選ぶと、目を1つ自動で追加します。左右の目が別のUV島なら、もう片方は「目を追加」で追加してください。", MessageType.Info);
+                EditorGUILayout.HelpBox("「転送元：虹彩」で目の色が付いた部分をクリックすると、最初の目が登録されます。瞳孔が別パーツでない場合は、登録後に「瞳孔の構成」を変更してください。", MessageType.Info);
                 DrawRegionSelection(NewEye, NewEye.pupilMode == FBXUVEyePupilMode.Separate);
                 return;
             }
@@ -152,7 +152,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
                 }
             }
             measurement.Draw();
-            EditorGUILayout.HelpBox("標準のメッシュから自動計算します。別パーツの瞳孔は縦横比と虹彩に対する投影面積比を保ちます。BlendShape・ポーズ・転送元Shaderの色やUV変形は計測に含めません。", MessageType.None);
+            EditorGUILayout.HelpBox("モデルの正面から、目の形を計測します。別パーツの瞳孔は、縦横比と虹彩に対する面積の割合を保ちます。BlendShapeやポーズ、シェーダーによる色やUVの変化は計測に含めません。", MessageType.None);
         }
 
         internal void StoreIsland(int paneIndex, in FBXUVRegionPick pick)
@@ -170,7 +170,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
             }
             if (eye == null) return;
             var selection = new FBXUVEyeRegion { rendererPath = pick.RendererPath, region = FBXUVRegionFactory.Create(pick, AnalysisCache) };
-            RecordChange("目のUV島を保存", () => {
+            RecordChange("目のUV領域を保存", () => {
                 if (paneIndex == IrisPane) eye.iris = selection;
                 else if (paneIndex == PupilPane) eye.pupil = selection;
                 else eye.target = selection;
@@ -287,10 +287,10 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
         private void DrawRegionSelection(FBXUVEyeBinding eye, bool separatePupil)
         {
             EditorGUILayout.HelpBox(separatePupil
-                ? "同じ側の目の「虹彩」「別パーツの瞳孔」「転送先」を選択します。画像のクリックまたは「UV島」の選択で保存します。スクロールで拡大、中ボタンで移動。"
+                ? "同じ側の目を選んでください。転送元では虹彩（色の付いた部分）と瞳孔（中央の黒い部分）、転送先では目全体を選びます。画像をクリックするか、「UV領域」の一覧から選ぶと保存されます。"
                 : "「虹彩」と「転送先」を選択します。画像に描かれた瞳孔も含めて一体で転送します。瞳孔のない画像にも使用できます。瞳孔だけの位置・大きさ補正は行いません。", MessageType.Info);
             if (eye.transferMethod == FBXUVEyeTransferMethod.Topology)
-                EditorGUILayout.HelpBox("面のつながりと形状から内部の対応を計算します。画像一体型では、両側の辺が一点に集まる頂点を検出できる場合、その点を瞳孔中心として合わせます。別パーツの瞳孔に対応する穴がある場合は、虹彩の内周も追従します。模様が変形するため、従来型と比較して選んでください。", MessageType.Info);
+                EditorGUILayout.HelpBox("トポロジー型では、目の内側の模様をメッシュの面の形やつながりに合わせて変形します。画像一体型では、両方の目で辺が集まる頂点を見つけると、そこを瞳孔の中心として合わせます。別パーツの瞳孔用に穴がある場合は、穴の縁も瞳孔に合わせます。模様の伸び方を従来型と比べてみてください。", MessageType.Info);
             var size = PreviewSize(position.width, separatePupil ? 3 : 2);
             using (new EditorGUILayout.HorizontalScope())
             {
@@ -352,7 +352,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
             {
                 var mapping = FBXUVEyeMapping.Create(Layer.sourceModelOrPrefab, Layer.targetModelOrPrefab, eye, new FBXUVMeshAnalysisCache());
                 measurement = FBXUVMessage.Info(string.Join("\n", mapping.AllParts.Select((part, i) =>
-                    (mapping.Parts == null ? "" : $"領域 {i + 1}: ") + Measurement(part, eye))));
+                    (mapping.Parts == null ? "" : $"転送先のパーツ {i + 1}　") + Measurement(part, eye))));
             }
             catch (Exception e)
             {
@@ -367,9 +367,9 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
             {
                 var targetCenter = mapping.TargetPupilCenter * .5f + Vector2.one * .5f;
                 return mapping.HasTopologyPupilCenter
-                    ? $"辺の収束点を瞳孔中心として対応付けました（各目の外接矩形内で0〜1）。\n転送元: ({mapping.MeasuredCenter.x:F4}, {mapping.MeasuredCenter.y:F4}) → 転送先: ({targetCenter.x:F4}, {targetCenter.y:F4})"
+                    ? $"辺が集まる頂点を瞳孔の中心として合わせました（各目の幅と高さを1とした位置）。\n転送元: ({mapping.MeasuredCenter.x:F4}, {mapping.MeasuredCenter.y:F4}) → 転送先: ({targetCenter.x:F4}, {targetCenter.y:F4})"
                     : eye.transferMethod == FBXUVEyeTransferMethod.Topology
-                        ? "両側で一意の収束点を検出できないため、外周と面の形状から対応付けています。瞳孔中心は固定していません。"
+                        ? "辺が集まる頂点を両方の目で特定できなかったため、瞳孔の中心を固定せず、輪郭と面の形に合わせています。"
                         : "画像一体型の設定は有効です。瞳孔の個別計測は行いません。";
             }
             return $"転送元の瞳孔中心: ({mapping.MeasuredCenter.x:F4}, {mapping.MeasuredCenter.y:F4})\n"

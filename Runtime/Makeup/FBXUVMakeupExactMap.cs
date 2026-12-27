@@ -183,7 +183,7 @@ namespace GokouKotori.FBXUVTextureTransfer
             for (var i = 0; i < targetPoints.Count; i++)
             {
                 if (!FBXUVMakeupWarp.IsUnitUv(targetPoints[i]) || !FBXUVMakeupWarp.IsUnitUv(sourcePoints[i]))
-                    throw new ArgumentException("口境界の補助点がUV範囲外です。");
+                    throw new ArgumentException("口の輪郭を合わせるための点がUVの範囲外にあります。");
                 map.target.Add(new Point(targetPoints[i])); map.source.Add(new Point(sourcePoints[i]));
             }
             foreach (var f in faces)
@@ -191,14 +191,14 @@ namespace GokouKotori.FBXUVTextureTransfer
                 var t = new Triangle(f[0], f[1], f[2]);
                 // Check the actual float coordinates which will be uploaded to the GPU.
                 if (Area(map.target, t) <= 1e-14 || Area(map.source, t) <= 1e-14)
-                    throw new ArgumentException("口境界の写像に反転または退化があります。");
+                    throw new ArgumentException("口の輪郭を合わせると、面が裏返るか、つぶれます。");
                 map.triangles.Add(t);
             }
             // Unlike control triangulation, small boundary faces have no area-product cutoff.
             for (var i = 0; i < map.triangles.Count; i++)
                 for (var j = 0; j < i; j++)
                     if (map.IntersectionArea(map.triangles[i], map.triangles[j]) > 1e-12)
-                        throw new ArgumentException("口境界の写像が重なります。");
+                        throw new ArgumentException("口の輪郭を合わせると面が重なります。");
             return map;
         }
 

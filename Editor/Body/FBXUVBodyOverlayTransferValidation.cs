@@ -19,7 +19,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor.NDMF
             var target = checks.TargetRoot;
 
             // These messages are the ones TryPrepare reports; they are added here so CanRender is not asked for them again.
-            if (layer.overlayTexture == null) checks.Add("オーバーレイ画像が未設定です。");
+            if (layer.overlayTexture == null) checks.Add("オーバーレイが未設定です。");
             if (layer.sourceBodyTexture == null) checks.Add("転送元ボディテクスチャが未設定です。");
             else if (sourceValid && FBXUVTextureUsage.Collect(source, layer.sourceBodyTexture).Count == 0)
                 checks.Add("転送元ボディテクスチャは転送元 Model / Prefabで使われていません。");

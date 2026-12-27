@@ -14,8 +14,8 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
             internal int IgnoredDegenerateTriangles;
             internal int OpenVertexCount;
             internal int NonManifoldEdgeCount;
-            internal string Diagnostics => "閉境界 " + ClosedLoops.Count + " / 退化三角形の除外 " + IgnoredDegenerateTriangles
-                + " / 開境界・分岐頂点 " + OpenVertexCount + " / 非多様体辺 " + NonManifoldEdgeCount;
+            internal string Diagnostics => "閉じた輪郭 " + ClosedLoops.Count + " / 除外した三角形 " + IgnoredDegenerateTriangles
+                + " / 途切れ・分岐 " + OpenVertexCount + " / 3面以上が共有する辺 " + NonManifoldEdgeCount;
         }
 
         internal struct BoundarySelection
@@ -42,7 +42,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
         internal static bool TrySuggestLoops(BoundaryAnalysis analysis, out BoundarySelection selection, out string error)
         {
             selection = BoundarySelection.Empty;
-            error = "目・口の境界を一意に提案できません。境界を個別に選択するか、手動の目印を配置してください。";
+            error = "目と口の輪郭を自動で選べません。画像の番号で選ぶか、対応点を仮配置して手動で合わせてください。";
             if (analysis == null || !analysis.Bounds.IsValid) return false;
             var frame = analysis.Bounds;
             var area = frame.Width * frame.Height;
@@ -93,8 +93,8 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
             BoundaryAnalysis target, BoundarySelection targetSelection, out List<FBXUVMakeupLandmark> landmarks, out string error)
         {
             landmarks = null;
-            if (!TryControls(source, sourceSelection, out var a, out error)) { error = "Source: " + error; return false; }
-            if (!TryControls(target, targetSelection, out var b, out error)) { error = "Target: " + error; return false; }
+            if (!TryControls(source, sourceSelection, out var a, out error)) { error = "転送元の画像で、" + error; return false; }
+            if (!TryControls(target, targetSelection, out var b, out error)) { error = "転送先の画像で、" + error; return false; }
             landmarks = PairControls(a, b);
             error = null;
             return true;
@@ -103,7 +103,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
         private static bool TryControls(BoundaryAnalysis analysis, BoundarySelection selection, out List<Vector2> points, out string error)
         {
             points = null;
-            error = "口・UV左眼・UV右眼に異なる閉境界を指定してください。";
+            error = "口、画像左の目、画像右の目に、それぞれ別の輪郭を選んでください。";
             var indices = new[] { selection.mouth, selection.eyeLeftUv, selection.eyeRightUv };
             if (analysis == null || indices.Distinct().Count() != 3 || indices.Any(i => i < 0 || i >= analysis.ClosedLoops.Count)) return false;
             var result = new List<Vector2>();
@@ -113,7 +113,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
             for (var i = 0; i < result.Count; i++)
                 for (var j = 0; j < i; j++)
                     if ((result[i] - result[j]).sqrMagnitude <= 1e-12f)
-                    { error = "生成した対応点が重複・近接しています。別の境界を選ぶか、手動で点を指定してください。"; return false; }
+                    { error = "対応点が重なっているか、近すぎます。別の輪郭を選ぶか、手動で点を指定してください。"; return false; }
             points = result;
             error = null;
             return true;
