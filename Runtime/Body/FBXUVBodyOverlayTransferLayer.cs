@@ -30,16 +30,11 @@ namespace GokouKotori.FBXUVTextureTransfer
         // R = min(max(Canvas width, height), 2048). The correspondence map is R x R in UV space for any canvas shape.
         internal static int ResolveResolution(int width, int height) => Mathf.Min(Mathf.Max(width, height), MaxResolution);
 
-        // R for the canvas as the build evaluates it (validation, diagnostics and the build's LoadImage share its cache entry).
-        // TexTransTool previews clamp the canvas to 1024, so a preview's LoadImage may use R = 1024 and, for a larger canvas, a
-        // second cache entry for the same avatar pair.
+        // Validation and diagnostics use the host's build dimensions. A smaller preview may use a second cache entry.
         internal int ResolveCanvasResolution()
         {
             if (!FBXUVCanvasTargetUtility.TryFindCanvas(this, out var canvas, out _, out _)) return 0;
-            var description = canvas.tttImportedCanvasDescription;
-            if (description != null) return ResolveResolution(description.Width, description.Height);
-            var texture = canvas.TargetTexture?.SelectTexture;
-            return texture == null ? 0 : ResolveResolution(NormalizePowerOfTwo(texture.width), NormalizePowerOfTwo(texture.height));
+            return ResolveResolution(canvas.Width, canvas.Height);
         }
 
         // The correspondence with this layer's pins applied: what rendering and validation use. A pin that cannot be
@@ -75,7 +70,7 @@ namespace GokouKotori.FBXUVTextureTransfer
                 if (targetModelOrPrefab == null) throw new ArgumentException("転送先 Model / Prefab が未設定です。");
                 if (sourceBodyTexture == null) throw new ArgumentException("転送元ボディテクスチャが未設定です。");
                 var targetTexture = FBXUVCanvasTargetUtility.ResolveTargetTexture(this);
-                if (targetTexture == null) throw new ArgumentException("Canvasの対象テクスチャが見つかりません。親 MultiLayerImageCanvas の Target Texture を確認してください。");
+                if (targetTexture == null) throw new ArgumentException("転送先の対象テクスチャが見つかりません。親の Target Texture を確認してください。");
                 if (resolution <= 0) throw new ArgumentException("対応マップの解像度が不正です。");
                 entry = FBXUVBodyCorrespondenceCache.Get(sourceModelOrPrefab, sourceBodyTexture, targetModelOrPrefab, targetTexture, resolution, alignNipples, sourceNippleShape, targetNippleShape);
                 reason = string.Empty;
@@ -128,15 +123,6 @@ namespace GokouKotori.FBXUVTextureTransfer
             }
             lastLoggedReason = null;
             FBXUVBodyOverlayTransferRenderer.Render(this, destination, entry);
-        }
-
-        // Matches MultiLayerImageCanvas: a non-power-of-two size snaps to the closer power of two.
-        private static int NormalizePowerOfTwo(int value)
-        {
-            if (Mathf.IsPowerOfTwo(value)) return value;
-            var next = Mathf.NextPowerOfTwo(value);
-            var closest = Mathf.ClosestPowerOfTwo(value);
-            return Mathf.Abs(next - value) > Mathf.Abs(closest - value) ? closest : next;
         }
 
         private protected override void NormalizeSerializedFields()

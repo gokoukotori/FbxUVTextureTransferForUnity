@@ -3,6 +3,7 @@
     "rootNamespace": "GokouKotori.FBXUVTextureTransfer",
     "references": [
         "net.rs64.tex-trans-tool.runtime",
+        "net.puk06.tex-stack-editor.runtime",
         "nadena.dev.ndmf.runtime"
     ],
     "includePlatforms": [],
@@ -12,6 +13,17 @@
     "precompiledReferences": [],
     "autoReferenced": true,
     "defineConstraints": [],
-    "versionDefines": [],
+    "versionDefines": [
+        {
+            "name": "net.rs64.tex-trans-tool",
+            "expression": "1.1.0-beta.9",
+            "define": "FBXUV_TTT_BETA_9"
+        },
+        {
+            "name": "net.puk06.tex-stack-editor",
+            "expression": "1.6.0-beta.2",
+            "define": "FBXUV_TSE"
+        }
+    ],
     "noEngineReferences": false
 }

@@ -133,7 +133,8 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
             if (validationIssues == null) return;
             if (validationIssues.Count == 0)
             {
-                EditorGUILayout.HelpBox(NoIssuesMessage, MessageType.Info);
+                var tse = FBXUVCanvasTargetUtility.TryFindCanvas(Layer, out var canvas, out _, out _) && canvas.IsTSE;
+                EditorGUILayout.HelpBox(tse ? "検証エラーはありません。仕上がりは NDMF プレビューで確認してください。" : NoIssuesMessage, MessageType.Info);
                 return;
             }
 

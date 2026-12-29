@@ -25,14 +25,14 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
 
         internal static string Target(FBXUVTransferLayerBase layer, Texture targetTexture, int optionCount, bool hasCurrentMesh)
         {
-            if (!FBXUVCanvasHierarchyUtility.TryFindCanvas(layer, out _, out var error, out _))
+            if (!FBXUVCanvasTargetUtility.TryFindCanvas(layer, out var canvas, out var error, out _))
             {
                 return $"{error} 保存済みの転送先の選択は保持しています。";
             }
 
             if (targetTexture == null)
             {
-                return "Canvasの対象テクスチャが未設定です。親 MultiLayerImageCanvas の Target Texture を設定してください。保存済みの転送先の選択は保持しています。";
+                return canvas.MissingTextureMessage + "保存済みの転送先の選択は保持しています。";
             }
 
             if (!FBXUVModelPrefabReferenceUtility.TryResolveRoot(layer.TargetModelOrPrefab, out _, out var rootError))

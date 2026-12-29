@@ -1,3 +1,4 @@
+#if FBXUV_TTT_BETA_9
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -296,3 +297,4 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor.NDMF
         }
     }
 }
+#endif

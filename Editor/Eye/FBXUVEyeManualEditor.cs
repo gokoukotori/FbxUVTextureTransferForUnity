@@ -74,7 +74,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
             if (!string.IsNullOrEmpty(error)) EditorGUILayout.HelpBox("未反映：" + error, MessageType.Warning);
             using (new EditorGUI.DisabledScope(dragControl != 0 || (settings.pins?.Count ?? 0) == 0))
                 if (GUILayout.Button(FBXUVManualCorrectionLabels.ResetAll)) RequestResetAll();
-            EditorGUILayout.HelpBox("結果画像でクリックしてピンを追加し、ドラッグで移動します。最初のピンを追加すると手補正が有効になります。元画像側では補正ピンの参照位置を調整できます。固定ピンは現在の一点を保持します。スクロールで拡大、中ボタンで移動。Escでドラッグを取り消します。\n表示はこのレイヤー単体です。他レイヤー・Shaderを含む仕上がりはTexTransTool のプレビューで確認してください。", MessageType.None);
+            EditorGUILayout.HelpBox("結果画像でクリックしてピンを追加し、ドラッグで移動します。最初のピンを追加すると手補正が有効になります。元画像側では補正ピンの参照位置を調整できます。固定ピンは現在の一点を保持します。スクロールで拡大、中ボタンで移動。Escでドラッグを取り消します。\n表示はこのレイヤー単体です。他レイヤー・Shaderを含む仕上がりは NDMF プレビューで確認してください。", MessageType.None);
         }
 
         private static bool CanAddPins(FBXUVEyeManualSettings settings) => settings.enabled || settings.pins == null || settings.pins.Count == 0;
@@ -147,6 +147,14 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
                 Destroy(after); after = result;
                 partPreviewWarps = mapping.AllParts.Select(p => p.ManualWarp).ToArray();
                 SelectPart(activePart); error = null;
+                if (dragControl != 0 && ReferenceEquals(candidate, draft) && eye.enabled)
+                {
+                    layer.SetPreviewDraft(destination =>
+                    {
+                        if (layer.TryPrepare(out var mappings, out _, eye, mapping))
+                            FBXUVEyeTextureTransferRenderer.Render(layer, destination, mappings);
+                    });
+                }
                 return true;
             }
             catch (Exception e) { error = e.Message; return false; }
@@ -321,7 +329,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
             { CancelDrag(); e.Use(); repaint(); return; }
             if (e.type == EventType.MouseUp && dragControl == control)
             {
-                GUIUtility.hotControl = 0; dragControl = 0;
+                StopDrag();
                 if (validDraft) Commit(draft); else { draft = null; TryPreview(eye.manual ?? new FBXUVEyeManualSettings()); }
                 e.Use(); repaint(); return;
             }
@@ -380,9 +388,17 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
         internal void CancelDrag()
         {
             if (dragControl == 0) return;
-            if (dragControl != 0 && GUIUtility.hotControl == dragControl) GUIUtility.hotControl = 0;
-            dragControl = 0; draft = null;
+            StopDrag();
+            draft = null;
             if (layer != null && eye != null && baselineMap != null) TryPreview(eye.manual ?? new FBXUVEyeManualSettings());
+        }
+
+        private void StopDrag()
+        {
+            if (dragControl == 0) return;
+            if (layer != null) layer.ClearPreviewDraft();
+            if (GUIUtility.hotControl == dragControl) GUIUtility.hotControl = 0;
+            dragControl = 0;
         }
 
         internal void FrameEyes()
@@ -394,8 +410,8 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
         private static void Destroy(RenderTexture rt) { if (rt != null) { rt.Release(); Object.DestroyImmediate(rt); } }
         internal void Reset()
         {
-            if (dragControl != 0 && GUIUtility.hotControl == dragControl) GUIUtility.hotControl = 0;
-            dragControl = 0; draft = null; state = null; baselineMap = null; coordinates = previewWarp = null;
+            StopDrag();
+            draft = null; state = null; baselineMap = null; coordinates = previewWarp = null;
             selected = -1; compare = false; partCoordinates = partPreviewWarps = null; activePart = 0;
             Destroy(before); Destroy(after); before = after = null; error = null;
         }

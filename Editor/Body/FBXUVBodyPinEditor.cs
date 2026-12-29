@@ -159,7 +159,20 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
             moved = true;
             draft.pins[selected].position = uv + grabOffset;
             validDraft = TryShow(draft, dragEntry, out var reason);
+            if (validDraft) layer.SetPreviewDraft(RenderDraft);
             PendingReason = validDraft ? null : reason;
+        }
+
+        // The corrected overlay already contains the draft at the editor's capped resolution.
+        // Reuse it without the viewport background, diagnostics or comparison toggle.
+        private void RenderDraft(RenderTexture destination)
+        {
+            if (after == null || !after.IsCreated()) return;
+            using (FBXUVRenderStateScope.Capture())
+            {
+                GL.sRGBWrite = false;
+                Graphics.Blit(after, destination);
+            }
         }
 
         // True when the move was saved (one Undo step). A rejected move keeps the saved pins and its reason.
@@ -329,6 +342,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
 
         private void StopDrag()
         {
+            if (layer != null) layer.ClearPreviewDraft();
             if (dragControl != 0 && GUIUtility.hotControl == dragControl) GUIUtility.hotControl = 0;
             dragControl = 0;
             Dragging = false;
@@ -716,7 +730,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
             EditorGUILayout.HelpBox(
                 "「補正ピンを追加」「固定ピンを追加」を押してから画像をクリックしてピンを置きます。最初のピンを置くと手補正が有効になります。補正ピンはドラッグで動かし、離すと確定します（Undo 1回で戻ります）。Escでドラッグを取り消します。固定ピンは手補正前の対応を保ちます。スクロールで拡大、中ボタンで移動。\n"
                 + "影響範囲は3Dモデル上の距離で決まります。UV領域が分かれていても、境目の両側が一緒に動きます。\n"
-                + "表示はこのレイヤー単体です（最大" + MaxPreviewResolution + "px）。他レイヤー・Shaderを含む仕上がりはTexTransTool のプレビューで確認してください。",
+                + "表示はこのレイヤー単体です（最大" + MaxPreviewResolution + "px）。他レイヤー・Shaderを含む仕上がりは NDMF プレビューで確認してください。",
                 MessageType.None);
         }
 

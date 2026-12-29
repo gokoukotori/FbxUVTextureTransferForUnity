@@ -5,6 +5,7 @@ using UnityEngine;
 
 [assembly: InternalsVisibleTo("GokouKotori.FBXUVTextureTransfer.Editor")]
 [assembly: InternalsVisibleTo("GokouKotori.FBXUVTextureTransfer.Tests.Editor")]
+[assembly: InternalsVisibleTo("GokouKotori.FBXUVTextureTransfer.TSE.Tests.Editor")]
 
 namespace GokouKotori.FBXUVTextureTransfer
 {

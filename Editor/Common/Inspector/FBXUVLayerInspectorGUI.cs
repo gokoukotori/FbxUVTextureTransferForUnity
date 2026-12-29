@@ -26,19 +26,36 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
         internal static void DrawCanvasTarget(Component layer)
         {
             EditorGUILayout.Space(6f);
-            if (!FBXUVCanvasHierarchyUtility.TryFindCanvas(layer, out var canvas, out var error, out _))
+            if (!FBXUVCanvasTargetUtility.TryFindCanvas(layer, out var canvas, out var error, out _))
             {
                 EditorGUILayout.HelpBox(error, MessageType.Error);
+#if FBXUV_TSE && FBXUV_TTT_BETA_9
+                if (canvas.Host == null)
+                    EditorGUILayout.HelpBox("TSE を使う場合は TSE Layer Stack またはその中の TSE Layer Folder の子に配置してください。", MessageType.Info);
+#endif
                 return;
+            }
+
+            var wrapper = FBXUVLayerUtility.WrapperType(canvas.IsTSE);
+            var conflict = FBXUVLayerUtility.ConflictingLayer(layer, canvas.IsTSE);
+            if (conflict != null)
+            {
+                EditorGUILayout.HelpBox($"転送レイヤーと {conflict.GetType().Name} は別の GameObject に配置してください。", MessageType.Error);
+            }
+            else if (wrapper != null && layer.GetComponent(wrapper) == null)
+            {
+                if (GUILayout.Button($"{wrapper.Name} を追加")) Undo.AddComponent(layer.gameObject, wrapper);
             }
 
             using (new EditorGUI.DisabledScope(true))
             {
-                EditorGUILayout.ObjectField("Canvasの対象テクスチャ", canvas.TargetTexture?.SelectTexture, typeof(Texture), false);
+                EditorGUILayout.ObjectField("Canvasの対象テクスチャ", canvas.TargetTexture, typeof(Texture), false);
             }
 
             EditorGUILayout.HelpBox(
-                "適用先は Canvasの対象テクスチャ（親 MultiLayerImageCanvas の Target Texture）だけです。転送先ごとに MultiLayerImageCanvas とレイヤーを1対1で配置してください。",
+                canvas.IsTSE
+                    ? "親 TSE Layer Stack の Target Texture に合わせて転送します。元の画像を残す場合は最下層に Base Texture Layer を追加してください。"
+                    : "適用先は Canvasの対象テクスチャ（親 MultiLayerImageCanvas の Target Texture）だけです。転送先ごとに MultiLayerImageCanvas とレイヤーを1対1で配置してください。",
                 MessageType.Info);
         }
 

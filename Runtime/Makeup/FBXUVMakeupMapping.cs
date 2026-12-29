@@ -15,14 +15,19 @@ namespace GokouKotori.FBXUVTextureTransfer
         public static FBXUVMakeupMapping Create(FBXUVMakeupTransferLayer layer)
         {
             if (layer == null) throw new ArgumentNullException(nameof(layer));
-            if (!layer.TryCreateWarp(out var warp, out var reason)) throw new ArgumentException(reason);
+            return Create(layer, layer.landmarks);
+        }
+
+        internal static FBXUVMakeupMapping Create(FBXUVMakeupTransferLayer layer, IReadOnlyList<FBXUVMakeupLandmark> landmarks)
+        {
+            if (!FBXUVMakeupWarp.TryCreate(landmarks, layer.warpSmoothing, out var warp, out var reason)) throw new ArgumentException(reason);
             var result = new FBXUVMakeupMapping { Warp = warp };
             // Regularization changes the fitted positions, never the mapping algorithm.
             // Keep the serialized controls intact, including at zero regularization.
-            var fitted = new List<FBXUVMakeupLandmark>(layer.landmarks.Count);
-            for (var i = 0; i < layer.landmarks.Count; i++)
+            var fitted = new List<FBXUVMakeupLandmark>(landmarks.Count);
+            for (var i = 0; i < landmarks.Count; i++)
             {
-                var point = layer.landmarks[i];
+                var point = landmarks[i];
                 // Image-corner anchors define the domain and must not drift outside
                 // the texture while interior feature positions are regularized.
                 var isCorner = (point.targetUv.x == 0f || point.targetUv.x == 1f)
@@ -33,7 +38,7 @@ namespace GokouKotori.FBXUVTextureTransfer
                 });
             }
             result.Exact = FBXUVMakeupExactMap.Create(fitted, layer.targetRegion?.triangles);
-            FBXUVMakeupBoundaryMap.TryCreate(layer, result.Exact, out var mouth, out reason);
+            FBXUVMakeupBoundaryMap.TryCreate(layer, landmarks, result.Exact, out var mouth, out reason);
             result.Mouth = mouth;
             result.BoundaryReason = reason;
             return result;

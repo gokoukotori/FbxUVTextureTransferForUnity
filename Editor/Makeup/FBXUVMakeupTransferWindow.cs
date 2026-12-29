@@ -21,6 +21,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
         [NonSerialized] private FBXUVRegionPickerPane targetPane;
         // The in-flight drag: only a draft until release. The layer is written once, on MouseUp.
         [NonSerialized] private int dragControl;
+        [NonSerialized] private FBXUVMakeupTransferLayer draftLayer;
         [NonSerialized] private int draftPoint = -1;
         [NonSerialized] private bool draftIsSource;
         [NonSerialized] private Vector2 draftUv;
@@ -389,6 +390,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
                 if (hit >= 0) selectedPoint = hit;
                 if (HasSelectedPoint())
                 {
+                    draftLayer = Layer;
                     draftPoint = selectedPoint;
                     draftIsSource = isSource;
                     draftUv = ClampUv(FBXUVPreviewViewport.ToUv(image, current.mousePosition));
@@ -396,13 +398,21 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
                 }
             }
             else if (current.type == EventType.MouseDrag && Dragging && dragControl == control && GUIUtility.hotControl == control)
+            {
                 draftUv = ClampUv(FBXUVPreviewViewport.ToUv(image, current.mousePosition));
+                draftLayer.SetPreviewDraft(RenderDraft);
+            }
             else if (current.type == EventType.MouseUp && Dragging && dragControl == control)
                 CommitDraft();
             else return false;
             current.Use();
             Repaint();
             return true;
+        }
+
+        private void RenderDraft(RenderTexture destination)
+        {
+            if (draftLayer != null) draftLayer.RenderDraft(destination, draftPoint, draftIsSource, draftUv);
         }
 
         // Saves the draft as one Undo step. The point may have been removed meanwhile; then nothing is written.
@@ -455,6 +465,8 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
         // Drops the draft without touching the layer and releases the drag's hot control.
         internal void CancelDrag()
         {
+            if (draftLayer != null) draftLayer.ClearPreviewDraft();
+            draftLayer = null;
             if (dragControl != 0 && GUIUtility.hotControl == dragControl) GUIUtility.hotControl = 0;
             dragControl = 0;
             draftPoint = -1;

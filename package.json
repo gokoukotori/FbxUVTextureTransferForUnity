@@ -1,10 +1,10 @@
 {
   "name": "com.gokoukotori.fbx-uv-texture-transfer",
   "displayName": "FBX UV Texture Transfer",
-  "version": "0.2.0-beta.12",
+  "version": "0.2.0-beta.13",
   "unity": "2022.3",
   "unityRelease": "22f1",
-  "description": "A Unity Editor extension that transfers textures between FBX UV islands for VRChat avatars and applies them non-destructively as external layers in TexTransTool MultiLayerImageCanvas.",
+  "description": "Transfer textures between FBX UV islands for VRChat avatars as external layers in TexTransTool or TexStackEditor.",
   "author": {
     "name": "gokoukotori"
   },
@@ -12,11 +12,11 @@
   "keywords": [
     "VRChat",
     "TexTransTool",
+    "TexStackEditor",
     "UV",
     "Texture"
   ],
   "vpmDependencies": {
-    "net.rs64.tex-trans-tool": ">=1.1.0-beta.9",
     "nadena.dev.ndmf": ">=1.14.4",
     "com.vrchat.avatars": ">=3.10.4"
   }

@@ -19,7 +19,8 @@ namespace GokouKotori.FBXUVTextureTransfer
         public ComputeShader ResolvePixelProcessShader() => pixelProcessShader != null ? pixelProcessShader : FBXUVTextureTransferResources.LoadPixelProcessShader();
         public bool CanRender(out string reason) => TryPrepare(out _, out reason);
 
-        internal bool TryPrepare(out List<FBXUVEyeMapping> mappings, out string reason)
+        internal bool TryPrepare(out List<FBXUVEyeMapping> mappings, out string reason,
+            FBXUVEyeBinding draftEye = null, FBXUVEyeMapping draftMapping = null)
         {
             mappings = new List<FBXUVEyeMapping>();
             try
@@ -36,6 +37,12 @@ namespace GokouKotori.FBXUVTextureTransfer
                     if (!eye.enabled) continue;
                     if (string.IsNullOrWhiteSpace(eye.name) || !names.Add(eye.name.Trim()))
                         throw new ArgumentException("有効な目の名前には重複しない名前を付けてください。");
+                    // Only the edited eye uses the draft. Keep the other eyes and their drawing order.
+                    if (ReferenceEquals(eye, draftEye) && draftMapping != null)
+                    {
+                        mappings.Add(draftMapping);
+                        continue;
+                    }
                     try { mappings.Add(FBXUVEyeMapping.Create(sourceModelOrPrefab, targetModelOrPrefab, eye, cache)); }
                     catch (ArgumentException e) { throw new ArgumentException(eye.name + ": " + e.Message, e); }
                 }

@@ -27,7 +27,10 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor
             if (serializedObject.ApplyModifiedProperties()) InvalidateResults();
             var layer = Layer;
             FBXUVLayerInspectorGUI.DrawCanvasTarget(layer);
-            EditorGUILayout.HelpBox("透過PNGのメイクを目・口などの対応点に合わせて転送します。メイクだけの新規Canvasは、MultiLayerImageCanvas自体のBlendをNormalにすると元の肌に重ねられます。既存Canvasでは下地レイヤーの構成を確認してください。初期配置後はUVとアバター表示で確認してください。", MessageType.Info);
+            var tse = FBXUVCanvasTargetUtility.TryFindCanvas(layer, out var canvas, out _, out _) && canvas.IsTSE;
+            EditorGUILayout.HelpBox(tse
+                ? "透過PNGのメイクを目・口などの対応点に合わせて転送します。初期配置後はUVとアバター表示で確認してください。"
+                : "透過PNGのメイクを目・口などの対応点に合わせて転送します。メイクだけの新規Canvasは、MultiLayerImageCanvas自体のBlendをNormalにすると元の肌に重ねられます。既存Canvasでは下地レイヤーの構成を確認してください。初期配置後はUVとアバター表示で確認してください。", MessageType.Info);
             EditorGUILayout.LabelField("対応点", (layer.landmarks == null ? 0 : layer.landmarks.Count).ToString());
             if (GUILayout.Button(FBXUVEditorNames.OpenButton(FBXUVEditorNames.MakeupTransferEditor))) FBXUVMakeupTransferWindow.Open(layer);
             DrawWarpInspection();

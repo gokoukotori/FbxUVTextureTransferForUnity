@@ -1,18 +1,16 @@
 using System.Collections.Generic;
 using System.Linq;
-using net.rs64.TexTransTool.MultiLayerImage;
 using UnityEngine;
 
 namespace GokouKotori.FBXUVTextureTransfer.Editor.NDMF
 {
-    // Checks every transfer layer shares: avatar root, ExternalToolAsLayer wrapper, parent canvas and its
+    // Checks every transfer layer shares: avatar root, host wrapper, parent canvas and its
     // TargetTexture, Model / Prefab roots, and whether a selected target mesh uses the canvas texture.
     internal static class FBXUVLayerValidation
     {
         internal struct Placement
         {
             internal GameObject AvatarRoot;
-            internal MultiLayerImageCanvas Canvas;
             internal Texture TargetTexture;
         }
 
@@ -94,31 +92,35 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor.NDMF
                 issues.Add(new FBXUVTransferValidationIssue(avatarRootError, layer));
             }
 
-            if (layer.GetComponents<ExternalToolAsLayer>().Length != 1)
+            var found = FBXUVCanvasTargetUtility.TryFindCanvas(layer, out var canvas, out var canvasError, out var context);
+            var wrapper = FBXUVLayerUtility.WrapperType(canvas.IsTSE);
+            var conflict = FBXUVLayerUtility.ConflictingLayer(layer, canvas.IsTSE);
+            if (found && conflict != null)
             {
-                issues.Add(new FBXUVTransferValidationIssue("同じ GameObject に ExternalToolAsLayer がちょうど1つ必要です。", layer));
+                issues.Add(new FBXUVTransferValidationIssue($"転送レイヤーと {conflict.GetType().Name} は別の GameObject に配置してください。", conflict));
+            }
+            else if (wrapper != null && layer.GetComponents(wrapper).Length != 1)
+            {
+                issues.Add(new FBXUVTransferValidationIssue($"同じ GameObject に {wrapper.Name} がちょうど1つ必要です。", layer));
             }
 
-            var implementations = layer.GetComponents<MonoBehaviour>()
-                .Where(component => component is IExternalToolCanBehaveAsLayer)
-                .ToArray();
-            if (implementations.Length != 1 || !ReferenceEquals(implementations[0], layer))
+            if (!FBXUVLayerUtility.HasExclusiveImplementation(layer))
             {
                 issues.Add(new FBXUVTransferValidationIssue(
                     $"同じ GameObject の ExternalTool実装は {layerName} 1つだけにしてください。転送レイヤーは機能ごとに別の GameObject に配置します。",
                     layer));
             }
 
-            if (!FBXUVCanvasHierarchyUtility.TryFindCanvas(layer, out placement.Canvas, out var canvasError, out var context))
+            if (!found)
             {
                 issues.Add(new FBXUVTransferValidationIssue(canvasError, context));
                 return placement;
             }
 
-            placement.TargetTexture = placement.Canvas.TargetTexture == null ? null : placement.Canvas.TargetTexture.SelectTexture;
+            placement.TargetTexture = canvas.TargetTexture;
             if (placement.TargetTexture == null)
             {
-                issues.Add(new FBXUVTransferValidationIssue("Canvasの対象テクスチャが未設定です。親 MultiLayerImageCanvas の Target Texture を設定してください。", placement.Canvas));
+                issues.Add(new FBXUVTransferValidationIssue(canvas.MissingTextureMessage, canvas.Host));
             }
 
             return placement;

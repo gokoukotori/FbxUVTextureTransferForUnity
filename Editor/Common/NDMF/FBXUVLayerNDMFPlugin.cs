@@ -5,15 +5,13 @@ using UnityEngine;
 
 namespace GokouKotori.FBXUVTextureTransfer.Editor.NDMF
 {
-    // Build wiring shared by the transfer layers: validate the enabled layers before TexTransTool runs, then remove
-    // every layer after TexTransTool has purged its ExternalToolAsLayer wrappers (they require the layer as the
-    // interface implementation). The transferred images are evaluated during Transforming, so removing the layers
-    // in Optimizing does not change the output.
+    // Both hosts consume the transfer during Transforming. Keep providers until their wrappers are removed.
     internal abstract class FBXUVLayerNDMFPlugin<TPlugin, TLayer> : Plugin<TPlugin>
         where TPlugin : Plugin<TPlugin>, new()
         where TLayer : FBXUVTransferLayerBase
     {
         private const string TexTransToolPlugin = "net.rs64.tex-trans-tool";
+        private const string TexStackEditorPlugin = "net.puk06.tex-stack-editor";
 
         protected abstract string ValidationPassName { get; }
         protected abstract string CleanupPassName { get; }
@@ -24,7 +22,8 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor.NDMF
         protected sealed override void Configure()
         {
             InPhase(BuildPhase.Resolving).BeforePlugin(TexTransToolPlugin).Run(ValidationPassName, Validate);
-            InPhase(BuildPhase.Optimizing).AfterPlugin(TexTransToolPlugin).Run(CleanupPassName, RemoveLayers);
+            InPhase(BuildPhase.Optimizing).AfterPlugin(TexTransToolPlugin).AfterPlugin(TexStackEditorPlugin)
+                .Run(CleanupPassName, RemoveLayers);
         }
 
         private void Validate(BuildContext context)
@@ -34,9 +33,11 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor.NDMF
                 .ToArray();
             if (layers.Length == 0) return;
 
-            // Environment errors are reported once, not per layer.
+            // In a mixed avatar a TSE layer must not suppress the TTT backend check.
             var environmentIssues = new List<FBXUVTransferValidationIssue>();
-            FBXUVEnvironmentValidation.Validate(environmentIssues, layers[0]);
+            var tttLayer = layers.FirstOrDefault(layer =>
+                FBXUVCanvasTargetUtility.TryFindCanvas(layer, out var canvas, out _, out _) && !canvas.IsTSE);
+            FBXUVEnvironmentValidation.Validate(environmentIssues, tttLayer ?? layers[0]);
             Report(environmentIssues);
             foreach (var layer in layers)
             {

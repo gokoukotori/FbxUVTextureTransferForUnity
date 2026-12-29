@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+## [0.2.0-beta.13] - 2026-12-29
+
+### Changed
+
+- 4種類の転送を TexStackEditor 1.6.0-beta.2 以降の外部レイヤーとして使えるようにしました。NDMF Preview で設定変更や対応点・補正ピンのドラッグを確認できます。
+- TexTransTool の必須依存を外しました。新規導入時は TexTransTool または TexStackEditor を別途導入してください。
+
 ## [0.2.0-beta.12] - 2026-12-27
 
 ### Changed

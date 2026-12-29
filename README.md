@@ -2,7 +2,7 @@
 
 あるアバター用に描かれたテクスチャを、**別のアバターの形に合わせて貼り付ける** Unity のエディター拡張です。テクスチャのどこをモデルのどの面に貼るかを決める座標（UV）が異なるアバター同士でも使えます。対象は `VRCAvatarDescriptor` のある VRChat アバターです。
 
-元のテクスチャ画像は書き換えません。TexTransTool のレイヤーとして重ねるだけなので、いつでも外したりやり直したりできます（非破壊）。
+元のテクスチャ画像は書き換えません。TexTransTool（TTT）または TexStackEditor（TSE）のレイヤーとして重ねるので、いつでも外したりやり直したりできます（非破壊）。
 
 パッケージは[VPM](https://vpm.gokoukotori.com/)の`FBX UV Texture Transfer`から導入することができます。
 
@@ -34,25 +34,30 @@
 - Windows / Direct3D 11
 - Unity `2022.3.22f1` 以上（Unity 6 は β 対応）
 - VRCSDK Avatars `3.10.4` 以上（Unity 6 では `3.11.0-beta.1` 以上）
-- TexTransTool `1.1.0-beta.9` 以上
+- TexTransTool `1.1.0-beta.9` 以上、または TexStackEditor `1.6.0-beta.2` 以上（使う方を別途導入してください）
 - NDMF `1.14.4` 以上
 
-> Unity 6 への対応は、VRChat SDK の Unity 6 対応と同じく β 版です。Unity `6000.0.67f1`・VRCSDK Avatars `3.11.0-beta.1`・NDMF `1.15.1`・TexTransTool `1.1.0-beta.9` の組み合わせで確認しています。
+> Unity 6 への対応は、VRChat SDK の Unity 6 対応と同じく β 版です。Unity `6000.0.67f1`・VRCSDK Avatars `3.11.0-beta.3`・NDMF `1.15.4` で、TexTransTool `1.1.0-beta.9` 単独、TexStackEditor `1.6.0-beta.2` 単独、両方を導入した構成の EditMode テストを実施しています。
 
-> TexTransTool の backend は **Unity** に設定してください。WGPU backend では転送処理が呼ばれず、空のレイヤーになります。
+> TTT を使う場合は backend を **Unity** に設定してください。WGPU backend では転送処理が呼ばれず、空のレイヤーになります。
 
 ## 共通の準備
 
-4つの機能とも、TexTransTool の `MultiLayerImageCanvas` にレイヤーを追加して使います。画像編集ソフトのように、元のテクスチャに絵を重ねられます。
+4つの機能とも、先にアバター内に転送先の親を作ります。TTT と TSE を両方導入している場合も、親に合わせて使うツールが決まります。
 
-1. アバター（`VRCAvatarDescriptor` のある GameObject）の中に空の GameObject を作り、`TTT MultiLayerImageCanvas` を追加します。
-2. MultiLayerImageCanvas の `Target Texture` に、**貼り付け先のテクスチャ**を1つ指定します。
-3. MultiLayerImageCanvas の直下に空の GameObject を作り、使う機能のコンポーネントを `Add Component > Gokoukotori > FBX UV Texture Transfer` から追加します。
+| ツール | 親コンポーネント | 間に置けるフォルダ | 転送レイヤーに自動で付くコンポーネント |
+| --- | --- | --- | --- |
+| TTT | `TTT MultiLayerImageCanvas` | `LayerFolder` | `TTT ExternalToolAsLayer` |
+| TSE | `TSE Layer Stack` | `TSE Layer Folder` | `TSE External Tool Layer` |
+
+1. アバター（`VRCAvatarDescriptor` のある GameObject）の中に空の GameObject を作り、表の親コンポーネントを追加します。
+2. 親の `Target Texture` に、**貼り付け先のテクスチャ**を1つ指定します。TSE で元の絵を残す場合は、親を右クリックして `TexStackEditor > Add Layer > Base Texture Layer` を追加し、最下層に置きます。
+3. 親またはフォルダの直下に空の GameObject を作り、使う機能のコンポーネントを `Add Component > Gokoukotori > FBX UV Texture Transfer` から追加します。TSE では下地よりも上に置きます。
 4. Inspector で `転送元 Model / Prefab` に、絵を持ってくる側のアバターの Prefab（または FBX）を指定します。`転送先 Model / Prefab` は、親アバターから自動で入ります。自動で入らないときは手で指定してください。
 
 > - 1つの GameObject に置ける転送コンポーネントは1つです。機能ごとに GameObject を分けてください。
-> - コンポーネントを追加すると `TTT ExternalToolAsLayer` も自動で付きます。外さないでください。
-> - 転送先のテクスチャが複数あるときは、テクスチャごとに MultiLayerImageCanvas を作ります。
+> - 転送先のテクスチャごとに親を作ります。同じテクスチャを TTT と TSE の両方で置き換えると、期待どおりに重ならない場合があります。
+> - TSE では NDMF Preview を有効にすると、設定変更や対応点・補正ピンのドラッグをアバター上で確認できます。ドラッグ中は内部描画を長辺 1024px 以下に抑え、マウスを離すと通常の解像度に戻ります。高解像度やレイヤー数が多い場合は更新に時間がかかります。
 
 ## テクスチャ転送の使い方
 
@@ -86,7 +91,7 @@
 - UV 上で辺を共有する三角形をたどって、1つの UV領域を決めます。前身頃と袖が別の UV領域なら、それぞれに組み合わせを作ります。
 - 転送先の UV領域内に残った隙間は、近くの画素の色と透明度で埋めます。元画像の透明な部分は埋めません。縁の色は外側に最大 4px 延ばします。
 - 一覧で下にある組み合わせほど手前に描かれます。透明な部分は奥の絵が透けて見え、半透明の部分は色が混ざります。
-- 合成した画像に、TexTransTool がレイヤーの Opacity・Blend・Layer Mask・Clipping を適用します。
+- 合成した画像に、TTT または TSE がレイヤーの不透明度・合成モード・マスクなどを適用します。
 
 </details>
 
@@ -95,7 +100,7 @@
 目や口の位置に合わせて、別アバターの顔にメイクを重ねます。メイクだけを描いた透過 PNG を用意してください。PSD や肌ごと描かれた画像からメイクだけを取り出す機能はありません。
 
 1. [共通の準備](#共通の準備)で、`Target Texture` に**転送先の顔のテクスチャ**を指定し、`FBX UV Makeup Transfer Layer (β版)` を追加します。
-2. メイク専用の Canvas を新しく作った場合は、**MultiLayerImageCanvas 自体の `Blend` を `Normal`（通常）にします**。透明な部分に元の肌が残ります。
+2. 元の肌に重ねるには、TTT でメイク専用の Canvas を新しく作った場合は **MultiLayerImageCanvas 自体の `Blend` を `Normal`（通常）にします**。TSE では肌の下地レイヤーをメイクの下に置きます。
 3. `メイクの透過PNG` にメイク画像を指定します。`元の顔画像（編集時の背景・任意）` に転送元の顔のテクスチャを指定すると、目や口の位置を確認しやすくなります。
 4. `メイク転送エディターを開く` を押し、`1. 顔のUV領域を選択` で `転送元の顔` と `転送先の顔` の肌をクリックします。初回は目と口の輪郭が見つかると、28点が自動で配置されます。
 5. `2. 対応点を編集` で、目頭や口角などの対応点を一覧から選びます。両方の画像で同じ部位に重なるように点をドラッグします。
@@ -144,7 +149,7 @@
    | 画像に描き込み済み、または瞳孔なし | `別パーツなし（画像一体型）` | `転送先：目` で目全体を選ぶ |
 
 5. **転送先**の左右の目で UV領域が分かれている場合は、`目を追加` を押してもう一方の目も設定します。左右で同じ UV領域を使う場合は1回の選択で両目に適用されます。
-6. Inspector の `現在の設定を検証` でエラーがないことを確認し、TexTransTool のプレビューで仕上がりを確認します。
+6. Inspector の `現在の設定を検証` でエラーがないことを確認し、NDMF Preview で仕上がりを確認します。
 
 **うまく合わないとき**
 
@@ -235,9 +240,9 @@
 
 **解像度と再計算**
 
-- 貼り付け位置の計算には Canvas の長辺の解像度を使います。エディターとプレビューは最大 1024px、`診断`・`現在の設定を検証`・ビルドは最大 2048px です。4096px の Canvas では計算結果を補間するため、細い線がぼけることがあります。
+- 貼り付け位置の計算には Canvas の長辺の解像度を使います。手補正エディター・TTT のプレビュー・TSE のドラッグ中は最大 1024px、TSE の通常表示・`診断`・`現在の設定を検証`・ビルドは最大 2048px です。4096px の Canvas では計算結果を補間するため、細い線がぼけることがあります。
 - アバター・ボディテクスチャ・解像度・胸まわりの補正設定が同じレイヤーは、計算結果を共有します。オーバーレイやピンだけを変えた場合は再計算しません。
-- 計算結果は最大2件まで保持します。長辺が 1024px を超える Canvas ではプレビューとビルドで別々に1件ずつ使うため、複数の組み合わせを切り替えると再計算に時間がかかることがあります。
+- 計算結果は最大2件まで保持します。長辺が 1024px を超える Canvas では手補正とビルドで別々に1件ずつ使うため、複数の組み合わせを切り替えると再計算に時間がかかることがあります。
 
 </details>
 
@@ -295,15 +300,15 @@
 
 **レイヤーが空になる / 何も描かれない**
 
-- TexTransTool の backend が **Unity** になっているか確認してください（WGPU は非対応です）。
-- レイヤーの GameObject が MultiLayerImageCanvas の直下にあるか確認してください。間に GameObject を挟む場合は、挟んだすべてに `LayerFolder` が必要です。
-- `TTT ExternalToolAsLayer` が付いているか、同じ GameObject に転送コンポーネントが2つ以上ないかを確認してください。
+- TTT を使う場合は backend が **Unity** になっているか確認してください（WGPU は非対応です）。
+- [共通の準備](#共通の準備)の表で親・フォルダ・外部レイヤーの組み合わせを確認してください。外部レイヤーが足りない場合は、転送コンポーネントの Inspector から追加できます。
+- TSE で元の肌や服が消えたときは、下地レイヤーに元のテクスチャを指定し、転送レイヤーより下に置いてください。
 - Inspector でエラーの内容を確認してください。4つの機能とも、Inspector の `現在の設定を検証` を押すと表示されます。
 
 **エディターにメッシュの候補が出ない**
 
 - `転送元 Model / Prefab`・`転送先 Model / Prefab` が指定されているか確認してください。Project 内の Prefab、Model Prefab、Prefab Variant のいずれかのルートを指定します。
-- 転送先の候補には、MultiLayerImageCanvas の `Target Texture` を使っているマテリアルのメッシュだけが出ます。MultiLayerImageCanvas に指定したテクスチャが合っているか確認してください。
+- 転送先の候補には、親の `Target Texture` を使っているマテリアルのメッシュだけが出ます。指定したテクスチャが合っているか確認してください。
 
 **「メッシュの内容が保存時と異なります」という警告が出る**
 
@@ -323,8 +328,8 @@ UV領域を選ぶと、そのメッシュが変わったかどうかを調べる
 ## 注意事項
 
 - 本パッケージは TexTransTool の Experimental API（`ExternalToolAsLayer`、`IExternalToolCanBehaveAsImageLayerV1`）を使っています。この API は安定版ではないため、今後の TexTransTool の更新で動かなくなる可能性があります。
-- 依存パッケージのバージョンに上限は設けていませんが、未確認の新しいバージョンでの動作は保証できません。必要な最小バージョンは [package.json](package.json) にあります。
-- Inspector の `Canvasの対象テクスチャ` は確認用の表示です。貼り付け先は親の MultiLayerImageCanvas で設定します。
+- 未確認の新しいバージョンでの動作は保証できません。必要な最小バージョンは[動作環境](#動作環境)を参照してください。
+- Inspector の `Canvasの対象テクスチャ` は確認用の表示です。貼り付け先は親の `Target Texture` で設定します。
 
 ## ライセンス
 

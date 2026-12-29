@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using GokouKotori.FBXUVTextureTransfer;
-using net.rs64.TexTransTool.MultiLayerImage;
 using UnityEditor;
 using Unity.Profiling;
 using UnityEngine;

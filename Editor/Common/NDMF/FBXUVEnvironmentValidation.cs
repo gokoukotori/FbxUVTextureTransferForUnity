@@ -4,26 +4,26 @@ using Object = UnityEngine.Object;
 
 namespace GokouKotori.FBXUVTextureTransfer.Editor.NDMF
 {
-    // The environment every transfer layer needs: a supported TexTransTool version on the Unity backend, and compute
-    // shaders. The build checks it once; an inspector validation checks it with each layer.
+    // Compute shaders are shared. TTT's backend setting applies only to TTT layers.
     internal static class FBXUVEnvironmentValidation
     {
         internal static void Validate(List<FBXUVTransferValidationIssue> issues, Object contextObject)
         {
-            if (!TexTransToolCompatibility.TryGetStatus(out var status, out var failure))
-            {
-                Add(issues, failure, contextObject);
-                return;
-            }
-
-            ValidateCompatibilityStatus(issues, status, contextObject);
-
             if (!SystemInfo.supportsComputeShaders)
             {
                 Add(issues, "この環境は ComputeShader をサポートしていません。", contextObject);
             }
+#if FBXUV_TTT_BETA_9
+            if (contextObject is Component layer && FBXUVCanvasTargetUtility.TryFindCanvas(layer, out var canvas, out _, out _) && canvas.IsTSE)
+                return;
+            if (TexTransToolCompatibility.TryGetStatus(out var status, out var failure))
+                ValidateCompatibilityStatus(issues, status, contextObject);
+            else
+                Add(issues, failure, contextObject);
+#endif
         }
 
+#if FBXUV_TTT_BETA_9
         internal static void ValidateCompatibilityStatus(
             List<FBXUVTransferValidationIssue> issues,
             TexTransToolCompatibilityStatus status,
@@ -48,6 +48,7 @@ namespace GokouKotori.FBXUVTextureTransfer.Editor.NDMF
                 Add(issues, "TexTransTool の backend が WGPU です。このレイヤーは Unity backendだけをサポートします。", contextObject);
             }
         }
+#endif
 
         private static void Add(List<FBXUVTransferValidationIssue> issues, string message, Object contextObject)
         {

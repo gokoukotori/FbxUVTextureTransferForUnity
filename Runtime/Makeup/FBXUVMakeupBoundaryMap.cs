@@ -14,11 +14,14 @@ namespace GokouKotori.FBXUVTextureTransfer
 
         public static bool TryCreate(FBXUVMakeupTransferLayer layer, FBXUVMakeupExactMap baseline,
             out FBXUVMakeupExactMap map, out string reason)
+            => TryCreate(layer, layer == null ? null : layer.landmarks, baseline, out map, out reason);
+
+        internal static bool TryCreate(FBXUVMakeupTransferLayer layer, IReadOnlyList<FBXUVMakeupLandmark> controls,
+            FBXUVMakeupExactMap baseline, out FBXUVMakeupExactMap map, out string reason)
         {
             map = null;
             reason = "口の輪郭は自動補正していません。";
             if (layer == null || baseline == null) return false;
-            var controls = layer.landmarks;
             // Only use the existing semantic mouth group; arbitrary manual point sets remain unchanged.
             if (controls == null || controls.Count < 24 || controls[0]?.name != "口：UV左口角"
                 || controls[4]?.name != "口：UV右口角") return false;

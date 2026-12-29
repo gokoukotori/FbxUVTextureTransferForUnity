@@ -1,14 +1,17 @@
+using System;
 using nadena.dev.ndmf;
+#if FBXUV_TTT_BETA_9
 using net.rs64.TexTransTool.MultiLayerImage;
+#endif
 using UnityEngine;
 
 namespace GokouKotori.FBXUVTextureTransfer
 {
-    // Shared shell of the transfer layers: the Model / Prefab references, the TexTransTool image layer entry point and
-    // the component setup. LoadImage clears the destination; a layer enabled in the hierarchy then prepares and renders
-    // its transfer (RenderPrepared), and any failure leaves a transparent layer. The members a layer supplies are
-    // private protected, so only the layers of this assembly derive from it.
-    public abstract class FBXUVTransferLayerBase : MonoBehaviour, IExternalToolCanBehaveAsImageLayerV1, INDMFEditorOnly
+    // Keep the existing serialized components as the providers for both hosts.
+    public abstract partial class FBXUVTransferLayerBase : MonoBehaviour, INDMFEditorOnly
+#if FBXUV_TTT_BETA_9
+        , IExternalToolCanBehaveAsImageLayerV1
+#endif
     {
         public GameObject sourceModelOrPrefab;
         public GameObject targetModelOrPrefab;
@@ -20,16 +23,42 @@ namespace GokouKotori.FBXUVTextureTransfer
         // Keep explicit component and hierarchy disabling semantics without depending on lifecycle callbacks.
         public bool IsEnabledInHierarchy => enabled && gameObject.activeInHierarchy;
 
+        internal Texture2D TransferTexture => this switch
+        {
+            FBXUVTextureTransferLayer texture => texture.defaultSourceTexture,
+            FBXUVMakeupTransferLayer makeup => makeup.makeupTexture,
+            FBXUVEyeTextureTransferLayer eye => eye.sourceTexture,
+            FBXUVBodyOverlayTransferLayer body => body.overlayTexture,
+            _ => null
+        };
+
         // Logged with the exception when rendering fails, and when even the transparent fallback fails.
         private protected abstract string LoadImageFailureMessage { get; }
         private protected abstract string LoadImageFallbackFailureMessage { get; }
 
         public bool HasExclusiveExternalToolImplementation() => FBXUVLayerUtility.HasExclusiveImplementation(this);
 
+        // TTT consumes the raw straight RGBA output directly.
         public void LoadImage(RenderTexture writeDistentionTexture)
         {
             FBXUVLayerUtility.LoadImage(writeDistentionTexture, this, RenderIfReady,
                 LoadImageFailureMessage, LoadImageFallbackFailureMessage);
+        }
+
+        [NonSerialized] private Action<RenderTexture> previewDraft;
+        internal static event Action<FBXUVTransferLayerBase, bool> PreviewChanged;
+
+        internal void SetPreviewDraft(Action<RenderTexture> render)
+        {
+            previewDraft = render;
+            PreviewChanged?.Invoke(this, true);
+        }
+
+        internal void ClearPreviewDraft()
+        {
+            if (previewDraft == null) return;
+            previewDraft = null;
+            PreviewChanged?.Invoke(this, false);
         }
 
         // Prepares the transfer and draws it into the cleared destination. Returns without drawing when the settings
@@ -48,25 +77,21 @@ namespace GokouKotori.FBXUVTextureTransfer
 
         protected void Reset()
         {
-            EnsureSetup();
+            FBXUVLayerUtility.EnsureExternalLayer(this);
+            AssignMissingResources();
         }
 
         protected void OnValidate()
         {
             NormalizeSerializedFields();
-            EnsureSetup();
+            AssignMissingResources();
+            PreviewChanged?.Invoke(this, false);
         }
 
         private void RenderIfReady(RenderTexture destination)
         {
             if (!IsEnabledInHierarchy) return;
             RenderPrepared(destination);
-        }
-
-        private void EnsureSetup()
-        {
-            FBXUVLayerUtility.EnsureExternalToolAsLayer(gameObject);
-            AssignMissingResources();
         }
     }
 }

@@ -3,6 +3,7 @@
 #pragma kernel ResolveFill
 #pragma kernel Dilate8Connected
 #pragma kernel CompositeStraightAlpha
+#pragma kernel WriteTSELayer
 
 Texture2D<float4> _Source;
 Texture2D<float4> _Mask;
@@ -15,6 +16,20 @@ int2 _TextureSize;
 int2 _DestinationOffset;
 int2 _DestinationSize;
 int _Jump;
+
+SamplerState sampler_Source;
+bool _DecodeSRGB;
+
+// TSE expects the values it would get by sampling a texture in the working color space.
+[numthreads(8, 8, 1)]
+void WriteTSELayer(uint3 id : SV_DispatchThreadID)
+{
+    if (any(id.xy >= (uint2)_DestinationSize)) return;
+    float4 color = _Source.SampleLevel(sampler_Source, (id.xy + 0.5) / _DestinationSize, 0);
+    if (_DecodeSRGB)
+        color.rgb = lerp(color.rgb / 12.92, pow((color.rgb + 0.055) / 1.055, 2.4), step(0.04045, color.rgb));
+    _Destination[id.xy] = color;
+}
 
 bool IsInside(int2 coordinate)
 {

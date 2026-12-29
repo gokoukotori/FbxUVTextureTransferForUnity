@@ -36,7 +36,8 @@ namespace GokouKotori.FBXUVTextureTransfer
             return CanRender(out reason, out _);
         }
 
-        private bool CanRender(out string reason, out FBXUVMakeupMapping mapping)
+        private bool CanRender(out string reason, out FBXUVMakeupMapping mapping,
+            IReadOnlyList<FBXUVMakeupLandmark> draft = null)
         {
             mapping = null;
             if (makeupTexture == null) return Fail("メイクの透過PNGが未設定です。", out reason);
@@ -53,7 +54,7 @@ namespace GokouKotori.FBXUVTextureTransfer
             {
                 return Fail("顔のメッシュからUV座標または三角形を読み取れません。顔のUV領域を選び直してください。", out reason);
             }
-            try { mapping = GetMapping(); }
+            try { mapping = draft == null ? GetMapping() : FBXUVMakeupMapping.Create(this, draft); }
             catch (Exception exception) { return Fail("基本変形を生成できません。" + exception.Message, out reason); }
             reason = string.Empty;
             return true;
@@ -68,6 +69,29 @@ namespace GokouKotori.FBXUVTextureTransfer
         {
             if (!CanRender(out _, out var mapping)) return;
             FBXUVMakeupTransferRenderer.Render(this, destination, mapping);
+        }
+
+        // A preview must not mutate saved landmarks or replace the cached mapping for the saved state.
+        internal void RenderDraft(RenderTexture destination, int index, bool source, Vector2 uv)
+        {
+            if (landmarks != null && index >= 0 && index < landmarks.Count && landmarks[index] != null)
+            {
+                var point = landmarks[index];
+                var draft = new List<FBXUVMakeupLandmark>(landmarks);
+                draft[index] = new FBXUVMakeupLandmark
+                {
+                    name = point.name,
+                    sourceUv = source ? uv : point.sourceUv,
+                    targetUv = source ? point.targetUv : uv
+                };
+                if (CanRender(out _, out var mapping, draft))
+                {
+                    FBXUVMakeupTransferRenderer.Render(this, destination, mapping, reuseResources: false);
+                    return;
+                }
+            }
+            // A transient invalid point (e.g. two points crossing) should not blank the whole layer.
+            RenderPrepared(destination);
         }
 
         private bool IsRegionReady(FBXUVTransferRegion region, FBXUVLiveMeshAnalysis cache)
