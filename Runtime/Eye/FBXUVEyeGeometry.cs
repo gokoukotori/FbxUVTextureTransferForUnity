@@ -154,21 +154,58 @@ namespace GokouKotori.FBXUVTextureTransfer
                 if (!groups.TryGetValue(id, out var corners)) groups.Add(id, corners = new List<int>());
                 corners.Add(i); corners.Add(i + 1); corners.Add(i + 2);
             }
-            if (groups.Count == 1) return new[] { this };
-            return groups.Values.OrderBy(corners => corners[0]).Select(corners => new FBXUVEyeGeometry
+            // One UV island can contain both open and closed eyes, even with opposite winding.
+            if (groups.Count == 1) return new[] { FrontSurface() };
+            return groups.Values.OrderBy(corners => corners[0]).Select(corners => SelectCorners(corners).FrontSurface()).ToArray();
+        }
+
+        private FBXUVEyeGeometry SelectCorners(List<int> corners)
+        {
+            var points = corners.Select(i => Positions[i]).ToArray();
+            return new FBXUVEyeGeometry
             {
-                Positions = corners.Select(i => Positions[i]).ToArray(),
+                Positions = points,
                 Uvs = corners.Select(i => Uvs[i]).ToArray(),
                 Triangles = Enumerable.Range(0, corners.Count).ToArray(),
-                Loops = Boundary(corners.Select(i => Positions[i]).ToArray())
-            }).ToArray();
+                Loops = Boundary(points)
+            };
+        }
+
+        private FBXUVEyeGeometry FrontSurface()
+        {
+            if (Loops.Count != 0) return this;
+
+            // For a closed shell the signed volume determines which winding points outwards.
+            // Use a nearby origin to avoid cancellation on small eyes far from the model origin.
+            var origin = Positions[0];
+            double signedVolume6 = 0;
+            var facing = new float[Positions.Length / 3];
+            for (var i = 0; i < Positions.Length; i += 3)
+            {
+                var a = Positions[i];
+                var normal = Vector3.Cross(Positions[i + 1] - a, Positions[i + 2] - a);
+                signedVolume6 += Vector3.Dot(a - origin, normal);
+                facing[i / 3] = normal.z;
+            }
+
+            // Only the +Z-facing surface participates in measurement, UV lookup and drawing.
+            var corners = new List<int>();
+            for (var i = 0; i < Positions.Length; i += 3)
+            {
+                if (facing[i / 3] * signedVolume6 <= 0) continue;
+                corners.Add(i); corners.Add(i + 1); corners.Add(i + 2);
+            }
+            var front = SelectCorners(corners);
+            if (front.Loops.Count != 1)
+                throw new ArgumentException("立体の目を正面から見たときの輪郭を1つに特定できません。");
+            return front;
         }
 
         // Weld spatial seams, while keeping the original per-corner UVs for sampling.
         private static List<Vector3[]> Boundary(Vector3[] points)
         {
             WeldPositions(points, out var vertices, out var ids, out _);
-            var edges = new Dictionary<(int, int), int>();
+            var edges = new Dictionary<(int, int), (int Count, int Balance)>();
             for (var i = 0; i < ids.Length; i += 3)
             {
                 for (var k = 0; k < 3; k++)
@@ -176,18 +213,27 @@ namespace GokouKotori.FBXUVTextureTransfer
                     var a = ids[i + k]; var b = ids[i + (k + 1) % 3];
                     if (a == b) throw new ArgumentException("選んだUV領域に、頂点が重なってつぶれた三角形があります。");
                     var key = a < b ? (a, b) : (b, a);
-                    edges.TryGetValue(key, out var count); edges[key] = count + 1;
+                    edges.TryGetValue(key, out var edge);
+                    edges[key] = (edge.Count + 1, edge.Balance + (a < b ? 1 : -1));
                 }
             }
             var boundary = new Dictionary<int, List<int>>();
             foreach (var edge in edges)
             {
-                if (edge.Value > 2) throw new ArgumentException("選択領域に分岐した面があります。");
-                if (edge.Value != 1) continue;
+                if (edge.Value.Count > 2) throw new ArgumentException("選択領域に分岐した面があります。");
+                if (edge.Value.Count != 1) continue;
                 var a = edge.Key.Item1; var b = edge.Key.Item2;
                 if (!boundary.ContainsKey(a)) boundary[a] = new List<int>();
                 if (!boundary.ContainsKey(b)) boundary[b] = new List<int>();
                 boundary[a].Add(b); boundary[b].Add(a);
+            }
+            // All edges are paired. Defer silhouette extraction until the spatial parts are separate.
+            if (boundary.Count == 0)
+            {
+                // On a consistently oriented shell each shared edge is traversed once in each direction.
+                if (edges.Values.Any(edge => edge.Balance != 0))
+                    throw new ArgumentException("立体の目に向きがそろっていない面があり、正面を特定できません。");
+                return new List<Vector3[]>();
             }
             if (boundary.Count < 3 || boundary.Values.Any(v => v.Count != 2))
                 throw new ArgumentException("閉じた目の輪郭を取得できません。");
