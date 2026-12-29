@@ -10,7 +10,7 @@
 
 | 機能 | こんなときに | 追加するコンポーネント |
 | --- | --- | --- |
-| **テクスチャ転送** | 服の柄・タトゥー・模様などを、別アバターの対応する部分へ移したい | `FBX UV Texture Transfer Layer` |
+| **テクスチャ転送** | 下記専用転送機能に該当しない部分を移したい | `FBX UV Texture Transfer Layer` |
 | **メイク転送**（β版） | 透過 PNG のメイクを、別アバターの顔に合わせて貼りたい | `FBX UV Makeup Transfer Layer (β版)` |
 | **アイ転送**（β版） | 別アバター用の瞳テクスチャを、自分のアバターの目に合わせたい | `FBX UV Eye Texture Transfer Layer (β版)` |
 | **ボディ転送**（β版） | 透過PNGのタトゥー・ペイント・ボディシールなどを、別アバターの体の同じ位置へ貼りたい | `FBX UV Body Overlay Transfer Layer (β版)` |
